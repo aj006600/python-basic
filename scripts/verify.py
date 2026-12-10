@@ -34,7 +34,9 @@ prints something must have its section before the next heading, `---` or <detail
 A skipped block keeps the section right after it, unchecked.
 
 Each block runs twice, with PYTHONHASHSEED 0 and 1, so output that depends on set or dict order
-of strings is reported. Memory addresses (0x...) are ignored when comparing.
+of strings is reported. Memory addresses (0x...) are ignored when comparing. In tracebacks the
+temporary folder is removed (frames show "main.py") and library frames show <stdlib>/... or
+<site-packages>/... instead of this machine's install paths.
 """
 
 from __future__ import annotations
@@ -53,6 +55,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXPECTED_VERSION = (3, 13)
 THIRD_PARTY = {"pydantic", "httpx", "requests", "openai", "anthropic", "tenacity"}
+
+# Library frames in tracebacks would show this machine's install paths: (path, placeholder).
+PATH_ALIASES: list[tuple[str, str]] = []
 
 FENCE_OPEN = re.compile(r"^(`{3,})([\w+-]*)\s*$")
 MARKER = re.compile(r"^<!--\s*verify:\s*([\w-]+)\s*(.*?)\s*-->\s*$")
@@ -141,6 +146,8 @@ def run_once(python: str, code: str, seed: str) -> Result:
             timeout=30,
         )
     out = proc.stdout.replace(real + os.sep, "").replace(tmp + os.sep, "")
+    for path, alias in PATH_ALIASES:
+        out = out.replace(path, alias)
     lines = [ln.rstrip() for ln in out.splitlines()]
     while lines and not lines[-1]:
         lines.pop()
@@ -248,6 +255,9 @@ def check_result(block: Block, rel: str, failures: list[str]) -> None:
     res = block.result
     assert res is not None
     where = f"{rel}:{block.start + 1}"
+    home = os.path.expanduser("~")
+    if home != "~" and home in res.output:
+        failures.append(f"{where}: output contains a local path under {home}")
     if res.returncode == -1:
         failures.append(f"{where}: {res.output.splitlines()[0]}")
     elif block.marker == "error":
@@ -269,8 +279,10 @@ def process_file(path: Path, python: str, update: bool, third_party: bool, pool,
 
     blocks = [ev for ev in events if isinstance(ev, Block)]
     for b in blocks:
-        if b.marker == "skip" and b.arg == "third-party" and third_party:
-            b.marker = None
+        if b.marker == "skip" and b.arg == "third-party":
+            if third_party:
+                b.marker = None
+            continue
         if b.runs:
             imported = set(IMPORT.findall(b.code)) & THIRD_PARTY
             if imported:
@@ -397,6 +409,13 @@ def main() -> int:
         capture_output=True, text=True, check=True,
     ).stdout.strip()
     print(f"Python {version} ({args.python})")
+    paths = subprocess.run(
+        [args.python, "-c", "import sysconfig as s; print(s.get_path('purelib')); print(s.get_path('stdlib'))"],
+        capture_output=True, text=True, check=True,
+    ).stdout.split("\n")
+    for path, alias in zip(paths[:2], ("<site-packages>", "<stdlib>"), strict=True):
+        for variant in {os.path.realpath(path), path}:
+            PATH_ALIASES.append((variant + os.sep, alias + "/"))
     if tuple(int(x) for x in version.split(".")[:2]) != EXPECTED_VERSION:
         print(f"  warning: the material was generated with Python {'.'.join(map(str, EXPECTED_VERSION))}; "
               "error messages differ between versions")
