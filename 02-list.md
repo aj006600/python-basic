@@ -1446,26 +1446,50 @@ print(nums[1:3])
 
 ---
 
-## 口說版答案
+## 20 秒口答
+
+先看面試官的問題，自己講一次、控制在 20 秒內，再對照下面的回答。
+
+面試官：負索引是什麼？
 
 索引從零開始數，負索引從最後面倒著數，負一就是最後一個元素。這樣取最後一個不用先算長度。例如五個元素的 list，負一和索引四拿到的是同一個。
 
+面試官：說明一下切片的規則。
+
 切片寫成開始冒號結束冒號間隔，包含開始、不包含結束，所以取到的個數剛好是結束減開始。間隔是負的就倒著走，冒號冒號負一就是反轉出一個新的 list。範圍超出 list 時只取有東西的部分，不會報錯。
+
+面試官：索引越界和切片越界有什麼不同？
 
 取單一元素越界會報 IndexError，切片越界不會。因為索引是要求一個確定的元素，沒有就只能報錯；切片是要一個範圍，取得到多少就給多少。例如三個元素的 list，索引三會報錯，從三開始切則是空 list。
 
+面試官：append、extend、insert 差在哪？
+
 append 是把東西整個當成一個元素加到最後，extend 是把可迭代物件裡的元素一個一個加進去，insert 是插在指定位置前面。所以 append 一個 list 會變成巢狀，extend 才是合併。另外 insert 要搬動後面的元素，是 O(n)。
+
+面試官：remove、pop、del 差在哪？
 
 remove 是依值刪掉第一個符合的，找不到會報 ValueError；pop 是依位置刪，並回傳被刪掉的元素，空的時候報 IndexError；del 則依位置或切片刪。所以要刪值用 remove，要拿出元素用 pop，例如 stack。
 
+面試官：sort 和 sorted 差在哪？
+
 sort 是 list 的方法，原地排序並回傳 None；sorted 是內建函式，回傳新的 list，原本的不變。所以想保留原始順序就用 sorted，它也能排 tuple 或字串。兩個都支援 key 和 reverse，而且排序是穩定的。
+
+面試官：reverse 和 reversed 差在哪？
 
 reverse 是原地反轉 list，回傳 None；reversed 是內建函式，回傳一個 iterator，不改原本的 list。差別是 iterator 只能走一次，也不能用索引取值。如果要拿到一個新的反轉 list，我會用切片冒號冒號負一。
 
+面試官：哪些 list 方法會回傳 None？x 等於 nums 點 sort 會發生什麼事？
+
 會改動 list 的方法，像 append、sort、reverse、remove，都是原地修改並回傳 None，只有 pop 會回傳被刪的元素。所以寫 x 等於 nums 點 sort，x 會是 None，下一行對它取索引就會報 TypeError。
+
+面試官：為什麼不能一邊迭代 list 一邊刪除元素？
 
 一邊用 for 迭代 list 一邊刪除元素，會跳過元素。因為迴圈背後是索引往前走，刪掉一個之後後面的元素往前挪，下一個就被跳過，而且不會報錯。正確做法是用 list comprehension 建一個新的 list。
 
+面試官：list comprehension 是什麼？if 放前面和放後面有什麼不同？
+
 list comprehension 是用一行建立 list 的語法，比 for 迴圈加 append 更短也更快。要注意 if 的位置：放在 for 後面是篩選，不能有 else；放前面寫成 if else 是轉換，個數不變。太複雜時我會改回一般迴圈。
+
+面試官：什麼是解包？a 逗號 b 等於 b 逗號 a 怎麼做到交換？
 
 解包是把一個可迭代物件的元素依序指定給多個名字，數量不合會報 ValueError。不確定有幾個時可以用星號收剩下的，收到的一定是 list。例如 a 逗號 b 等於 b 逗號 a 就能交換，因為右邊會先算成 tuple 再指定。

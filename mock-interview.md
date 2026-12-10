@@ -1,13 +1,13 @@
 # 模擬面試題庫（40 題）
 
-> 用法：先看題目、自己講出答案，再展開「參考解答」對照。猜輸出題先把輸出寫下來；Debug 題照「這是什麼錯 → 發生在哪一行 → 真正的原因在哪一行 → 怎麼改」的順序講。每題都包含**參考解答**（程式都用 Python 3.13 實際跑過）、**評分重點**（面試官在聽什麼）、**追問**、**口說版**。
+> 用法：先看題目、自己講出答案，再展開「參考解答」對照。猜輸出題先把輸出寫下來；Debug 題照「這是什麼錯 → 發生在哪一行 → 真正的原因在哪一行 → 怎麼改」的順序講。每題都包含**參考解答**（程式都用 Python 3.13 實際跑過）、**評分重點**（面試官在聽什麼）、**追問**、**20 秒口答**。
 
 | 類型 | 題號 | 怎麼練 |
 |---|---|---|
 | [猜輸出](#猜輸出) | Q1–Q13 | 寫下完整輸出（包含換行），再說為什麼 |
 | [哪個報錯](#哪個報錯) | Q14–Q21 | 說出哪個報錯、是哪一種錯、另一個印出什麼 |
 | [Debug](#debug) | Q22–Q30 | 看錯誤訊息講出四步驟，至少給兩種改法 |
-| [口答](#口答) | Q31–Q40 | 對著空氣講，每題口說版控制在 20 秒 |
+| [口答](#口答) | Q31–Q40 | 對著空氣講，控制在 20 秒，再對照 20 秒口答 |
 
 模擬一面的方式：每種類型各抽 2–3 題，請朋友扮演主管，照「追問」一路問下去。
 
@@ -57,7 +57,7 @@ print(nums[3:100])
 - `nums[3:1]` 呢？→ `[]`。step 是正的時，起點在終點後面就是空的。
 - `nums[::-1]` 是什麼？會改到 `nums` 嗎？→ 反轉後的**新** list，`nums` 不變。
 
-**口說版**
+**20 秒口答**
 
 切片是含頭不含尾，所以一到三拿到索引一和二，也就是二十和三十。負二冒號是最後兩個，兩個冒號二是每隔一個拿一個。最後一個結尾超過長度，切片不會報錯，只拿到最後，這點和取單一元素越界會報 IndexError 不一樣。
 
@@ -99,7 +99,7 @@ None
 - 還有哪些方法也是原地修改、回傳 `None`？→ list 的 `append`、`extend`、`insert`、`remove`、`reverse`、`clear`，dict 的 `update`，set 的 `add`。
 - 要由大到小？→ `nums.sort(reverse=True)` 或 `sorted(nums, reverse=True)`。
 
-**口說版**
+**20 秒口答**
 
 會先印 None，再印排好的一二三。因為 list 的 sort 是原地排序，直接改原本的 list，回傳值是 None。如果要拿到新的排序結果又不動原本的資料，我會用 sorted。
 
@@ -144,7 +144,7 @@ None
 - 想要「找不到就放一個預設值進去」？→ `stock.setdefault("banana", 0)`，或用 `collections.defaultdict`。
 - 什麼時候該用中括號、什麼時候用 `get`？→ key 一定要存在（不存在代表 bug）用中括號，讓錯誤早點爆出來；key 本來就可能沒有，用 `get` 給預設值。
 
-**口說版**
+**20 秒口答**
 
 前兩行分別印 None 和零，因為 get 找不到 key 時回傳 None 或我給的預設值，不會報錯。get 也不會新增 key，所以長度還是一。如果用中括號取一個不存在的 key，就會丟出 KeyError。
 
@@ -194,7 +194,7 @@ print(6 / 2)
 - `0.1 + 0.2 == 0.3` 呢？→ `False`，浮點數是二進位近似值；比較要用 `math.isclose`。
 - `%` 實際用在哪？→ 判斷奇偶（`n % 2`）、循環索引（`i % len(nums)`）。
 
-**口說版**
+**20 秒口答**
 
 單斜線一定回傳浮點數，所以六除以二是三點零。雙斜線是向下取整，往負無限大取，所以負七整除二是負四，不是負三。百分比取餘數的結果和除數同號，所以負七除以三的餘數是二。
 
@@ -238,7 +238,7 @@ print(f"[{t}]")
 - `replace` 也一樣嗎？→ 一樣，要寫 `s = s.replace("a", "b")`。
 - 迴圈裡一直 `s += x` 有什麼問題？→ 每次都產生新字串；大量串接用 `"".join(parts)`。
 
-**口說版**
+**20 秒口答**
 
 第一行會印出原本的字串，前後空白和大寫都還在。因為字串不可變，strip 和 lower 都是回傳新的字串，沒有接住結果就等於沒做。第二行把結果指定給 t，才會得到去掉空白的小寫 hello。
 
@@ -281,7 +281,7 @@ int tuple tuple
 - 函式 `return a, b` 回傳的是什麼？→ 一個 tuple，呼叫端可以 `x, y = f()` 解包。
 - 什麼時候會不小心做出 tuple？→ 行尾多打一個逗號，例如 `x = 1,` 讓 `x` 變成 `(1,)`。
 
-**口說版**
+**20 秒口答**
 
 a 是整數，b 和 c 是 tuple，因為決定 tuple 的是逗號不是括號。五加括號只是一般的運算式，要寫成五逗號才是單一元素的 tuple。所以 b 乘二會得到有兩個五的 tuple。
 
@@ -334,7 +334,7 @@ last
 - 什麼是短路？→ `and` 遇到假值、`or` 遇到真值就停止，後面的運算式不會執行，例如 `user and user.name` 可以避免 `None` 報錯。
 - 還有哪些假值？→ `False`、`0`、`0.0`、`""`、`[]`、`{}`、`set()`、`()`、`None`。
 
-**口說版**
+**20 秒口答**
 
 and 和 or 回傳的是其中一個運算元，不是布林值。or 會回傳第一個真值，都不是就回傳最後一個；and 遇到第一個假值就回傳它。所以零 or default 是 default，三 and 五是五，空字串 and 任何東西都是空字串。
 
@@ -382,7 +382,7 @@ print(i)
 - 如果 `range(0)`，最後的 `print(i)` 會怎樣？→ 迴圈一圈都沒跑，`i` 沒被賦值，報 `NameError`。
 - `range(10**9)` 會吃很多記憶體嗎？→ 不會，`range` 只記住起點、終點、步長，需要時才算。
 
-**口說版**
+**20 秒口答**
 
 range 和切片一樣含頭不含尾，所以零到四、二和五、倒著的五三一。step 是負數時是倒著走，終點一樣不包含。最後印出二，因為 Python 的 for 迴圈不會建立新的作用域，迴圈結束後 i 還在，值是最後一圈的二。
 
@@ -429,7 +429,7 @@ grid ──► [ Ⓡ, Ⓡ ]          ← 兩格和 row 都是同一個 list
 - `grid[0] is row` 是什麼？→ `True`。
 - `[0] * 2` 為什麼沒有這個問題？→ `0` 不可變，改某一格是讓那一格換指到新物件，不會影響別格。
 
-**口說版**
+**20 秒口答**
 
 兩列都會印成零、七、九。因為乘以二複製的是參照，grid 的兩格和 row 指的是同一個 list，從任何一個名字去改，三個地方都看得到。要建立獨立的兩列，我會用 list comprehension 每一圈建立新的 list。
 
@@ -478,7 +478,7 @@ True
 - 怎麼證明預設值被改了？→ 看 `add_tag.__defaults__`，會是 `(['x', 'y'],)`。
 - 預設值是 `datetime.now()` 會怎樣？→ 一樣只算一次，每次呼叫都拿到定義函式那一刻的時間。
 
-**口說版**
+**20 秒口答**
 
 a 會是 x 和 y，b is a 是 True，c 只有 z。因為預設參數在定義函式的時候只建立一次，之後沒傳參數的呼叫都共用同一個 list。修正方式是預設值用 None，在函式裡判斷是 None 再建立新的 list。
 
@@ -526,7 +526,7 @@ data
 - `else` 區塊什麼時候執行？→ `try` 沒有發生例外時，在 `finally` 之前執行。
 - 開檔案一定要寫 `try/finally` 嗎？→ 用 `with open(...) as f:` 更好，離開區塊會自動關閉。
 
-**口說版**
+**20 秒口答**
 
 會依序印出 open、close、data。因為 finally 一定會執行，就算 try 裡已經 return，也會先跑完 finally 才離開函式。所以 finally 適合放關檔案這類清理工作，但不要在裡面 return，會蓋掉原本的結果。
 
@@ -576,7 +576,7 @@ print(nums)
 - 換成 dict 邊迭代邊刪 key 呢？→ 直接報 `RuntimeError: dictionary changed size during iteration`。
 - 一定要原地刪？→ 倒著用索引刪：`for i in range(len(nums) - 1, -1, -1)`，或 `nums[:] = [...]`。
 
-**口說版**
+**20 秒口答**
 
 會印出一、二、三，有一個二沒被刪掉。因為 for 迴圈是用索引往後走，刪掉一個元素後，後面的元素往前補，下一圈就跳過了。正確做法是用 list comprehension 建一個新的 list，或是迭代原本 list 的複本。
 
@@ -615,7 +615,7 @@ lambda 記住的是**變數 `i` 本身**，不是建立當下的值。等到呼�
 - 一般的 `def` 函式也會這樣嗎？→ 會，這是閉包的行為，不是 lambda 特有。
 - 實際會在哪裡踩到？→ 迴圈裡建立 callback、按鈕事件、或延後執行的任務。
 
-**口說版**
+**20 秒口答**
 
 會印出三個二十。因為 lambda 是閉包，記住的是變數 i 本身，等到真正呼叫時才去查它的值，那時迴圈已經結束，i 是二。要在建立時就固定值，可以寫成 lambda i 等於 i 的預設參數，或用 functools 的 partial。
 
@@ -683,7 +683,7 @@ B 的輸出：
 - `nums[-4]` 呢？→ 也是 `IndexError`，負索引最多到 `-3`。
 - 要安全地取最後一個元素？→ 先確認 `if nums:` 再取 `nums[-1]`；空 list 取 `nums[-1]` 一樣報錯。
 
-**口說版**
+**20 秒口答**
 
 A 會報 IndexError，因為長度三的 list 最大索引是二，取索引三就越界了。B 是切片，切片的結尾超過長度不會報錯，只會拿到最後，所以印出二和三。
 
@@ -745,7 +745,7 @@ True 3
 - 真的要拿 set 裡的「某一個」元素？→ `next(iter(ids))`，或轉成 list / 排序後再取：`sorted(ids)[0]`。
 - `subscriptable` 是什麼意思？→ 能不能用中括號 `x[...]` 取值；set、int、`None` 都不行。
 
-**口說版**
+**20 秒口答**
 
 A 會報 TypeError，說 set 不能用索引取值。因為 set 沒有順序，所以沒有第零個這種概念。B 只是用 in 查有沒有、用 len 算個數，會印出 True 和三。
 
@@ -808,7 +808,7 @@ Age: 30
 - `"3" * 2` 會報錯嗎？→ 不會，是 `"33"`，字串乘整數是重複。
 - `"3" + 2` 和 `int("3") + 2` 差在哪？→ 前者 `TypeError`，後者是 5。
 
-**口說版**
+**20 秒口答**
 
 A 會報 TypeError，因為字串和整數不能直接用加號相加，Python 不會幫你自動轉型。B 用 f-string，大括號裡的值會自動轉成字串，所以印出 Age 冒號三十。要用加號的話，就要先用 str 把數字轉成字串。
 
@@ -870,7 +870,7 @@ B 的輸出：
 - 使用者輸入不一定是數字，怎麼寫？→ `try: n = int(text)` 再 `except ValueError:` 處理。
 - 要四捨五入？→ `round(3.5)` 是 4，但 `round(2.5)` 是 2（銀行家捨入）。
 
-**口說版**
+**20 秒口答**
 
 A 會報 ValueError，因為 int 只能轉內容是整數的字串，三點五不行。這是型別對但值不合法，所以是 ValueError 不是 TypeError。B 先轉成浮點數再轉整數，int 會往零截斷，所以印出三。
 
@@ -936,7 +936,7 @@ Hi, Amy
 - `def greet(greeting="Hi", name):` 可以嗎？→ 不行，`SyntaxError`：有預設值的參數要放在沒有預設值的後面。
 - 傳太多參數呢？→ 也是 `TypeError`：`greet() takes ... positional arguments but ... were given`。
 
-**口說版**
+**20 秒口答**
 
 A 會報 TypeError，訊息會說 greet 少了一個必要的位置參數 greeting。因為這個參數沒有預設值，呼叫時一定要傳。B 給了預設值 Hi，沒傳就用預設值，所以印出 Hi 逗號 Amy。
 
@@ -1014,7 +1014,7 @@ B 的輸出：
 - 巢狀函式要改外層函式的變數？→ 用 `nonlocal`。
 - 如果 `count` 是 list，函式裡 `count.append(1)` 會報錯嗎？→ 不會，那是改物件不是賦值，`count` 不會變成區域變數。
 
-**口說版**
+**20 秒口答**
 
 A 會報 UnboundLocalError。因為函式裡只要對變數賦值，加等於也算，Python 就把它當成區域變數，但讀它的時候區域變數還沒有值。B 只有讀取，會往外找到全域的零，所以印出一和零。要改全域變數可以用 global，但我比較傾向傳參數再回傳。
 
@@ -1083,7 +1083,7 @@ B 的輸出：
 - 還有什麼寫法？→ 建一個新的 dict：`stock = {k: v for k, v in stock.items() if v != 0}`。
 - 迭代時**改 value** 會報錯嗎？→ 不會，`stock[k] = 1` 沒有改變大小；新增或刪除 key 才會。
 
-**口說版**
+**20 秒口答**
 
 A 會報 RuntimeError，說 dictionary 在迭代過程中改變了大小。B 用 list 把 key 先複製一份，迭代的是複本，所以可以安全刪除，最後只剩 b。更常見的寫法是用 dict comprehension 直接建一個新的 dict。
 
@@ -1149,7 +1149,7 @@ B 的輸出：
 - 要用索引怎麼辦？→ 轉成 list：`list(gen)[1]`，代價是所有元素都要算出來放進記憶體。
 - `next(gen)` 取到沒有元素時呢？→ `StopIteration`。
 
-**口說版**
+**20 秒口答**
 
 A 會報 TypeError，因為 generator 是要一個才算一個，沒有把所有元素存起來，所以不能用索引。B 先用 next 拿到零和一，接著 list 只會拿到剩下的四和九。generator 只能走一次，用完再轉 list 就是空的。
 
@@ -1234,7 +1234,7 @@ print(total)
 - 價格可能是 `"12.5"` 呢？→ 用 `float(p)`；金額要精確的話用 `decimal.Decimal(p)`。
 - 有一筆是 `"N/A"` 會怎樣？→ `ValueError`；用 `try/except ValueError` 跳過或記錄那一筆。
 
-**口說版**
+**20 秒口答**
 
 這是 TypeError，發生在 total 加等於 p 那一行，訊息說整數和字串不能相加。真正的原因是從 CSV 讀進來的價格都是字串。改法是相加前用 int 轉型，或者用 sum 搭配 generator 一次轉完再加總。
 
@@ -1336,7 +1336,7 @@ print(dict(counts))
 - `Counter` 取不存在的 key 會報錯嗎？→ 不會，回傳 0（上面的 `counts["xx"]`）。
 - 要找出現最多的前 2 個？→ `Counter(words).most_common(2)`。
 
-**口說版**
+**20 秒口答**
 
 這是 KeyError，發生在 counts 中括號 w 加等於一那行。原因是加等於要先讀出原本的值，但第一次遇到這個字時 dict 裡還沒有這個 key。可以改用 get 給預設值零，或直接用 collections 的 Counter。
 
@@ -1416,7 +1416,7 @@ for prev, curr in zip(temps, temps[1:]):
 - `zip` 遇到長度不同的兩個 list？→ 以短的為準，多的部分直接丟掉（不報錯）；Python 3.10 起可用 `zip(..., strict=True)` 要求等長。
 - Python 3.10 以後還有更直接的寫法嗎？→ `itertools.pairwise(temps)`。
 
-**口說版**
+**20 秒口答**
 
 這是 IndexError，發生在取 i 加一的那一行。前兩圈都有印出來，代表是最後一圈出錯，i 是最後一個索引時 i 加一就超出範圍了。真正要改的是 range，改成長度減一；或者用 zip 把相鄰兩個元素配對，完全不用碰索引。
 
@@ -1493,7 +1493,7 @@ print(max(scores))
 - 為什麼 `del max` 之後又能用了？→ 名字查找順序是 LEGB：區域、外層函式、全域、內建。刪掉全域的 `max`，就會找到內建的。
 - 怎麼預防？→ 不要用內建函式的名字當變數；linter（例如 ruff 的 A 規則）可以抓出來。
 
-**口說版**
+**20 秒口答**
 
 這是 TypeError，說整數不能被呼叫，發生在呼叫 max 的第三行。但真正的原因在第一行，把 max 指定成一百，蓋掉了內建函式。改法是變數換個名字；如果在 Jupyter 裡已經蓋掉了，可以先 del 掉這個變數，讓名字重新找到內建的 max。
 
@@ -1569,7 +1569,7 @@ amy 28 ['taipei']
 - 反過來，元素比名字少呢？→ 一樣是 `ValueError`，訊息是 `not enough values to unpack`。
 - 真正的 CSV 欄位裡有逗號（例如 `"Taipei, TW"`）怎麼辦？→ 不要自己 `split`，用標準庫的 `csv` 模組。
 
-**口說版**
+**20 秒口答**
 
 這是 ValueError，說要解包的值太多，發生在第二行。原因是 split 切出三個元素，左邊卻只有兩個名字。改法是左邊寫三個名字對齊，或者用星號 rest 把多出來的部分收成一個 list。
 
@@ -1659,7 +1659,7 @@ top: 95
 - 還有哪些常見的寫法會不小心拿到 `None`？→ `x = lst.append(1)`、`x = lst.reverse()`、函式忘了寫 `return`。
 - 要前 3 名呢？→ `sorted(scores, reverse=True)[:3]`，或 `heapq.nlargest(3, scores)`。
 
-**口說版**
+**20 秒口答**
 
 這是 TypeError，說 NoneType 不能用索引，發生在第三行。但真正錯在第二行，sort 原地排序回傳 None，所以 ranked 是 None。改法是用 sorted 拿新的 list，或先 sort 再用原 list；只要最高分就用 max。
 
@@ -1737,7 +1737,7 @@ print(unique)
 - 為什麼可變的東西不能 hash？→ hash 決定存放位置；內容改了 hash 跟著變，就找不到原本的資料了。
 - 改法一想保留順序？→ `list(dict.fromkeys(tuple(p) for p in pairs))`，dict 會保留插入順序。
 
-**口說版**
+**20 秒口答**
 
 這是 TypeError，說 list 是 unhashable，發生在建立 set 那一行。原因是 set 的元素必須能算 hash，可變的 list 不行。改法是把座標轉成 tuple 再放進 set；要保留順序可以用迴圈去重，但資料多時比較慢。
 
@@ -1837,7 +1837,7 @@ error: user 'bob' not found
 - 用型別提示怎麼表達「可能回傳 `None`」？→ `def find_user(...) -> dict | None:`，型別檢查工具（mypy、pyright）會提醒呼叫端要先檢查。
 - 為什麼用 `is None` 不用 `== None`？→ `None` 只有一個物件，`is` 比身分最準也最快。
 
-**口說版**
+**20 秒口答**
 
 這是 AttributeError，說 NoneType 沒有 get，代表 user 是 None。原因是 find_user 找不到時沒有 return，自動回傳 None，呼叫端也沒處理。改法是先判斷 is None，或讓函式找不到時丟出清楚的例外。
 
@@ -1939,7 +1939,7 @@ invalid reply (JSONDecodeError): Expecting value: line 1 column 1 (char 0)
 - 驗證失敗要不要重試？→ 可以把錯誤訊息附回 prompt 請模型修正，重試次數要設上限。
 - 為什麼不直接 `except Exception`？→ 會把程式本身的 bug 一起吞掉；只抓預期會發生的那幾種錯。
 
-**口說版**
+**20 秒口答**
 
 這是 TypeError，發生在比較信心分數那一行，字串不能和浮點數比大小。原因是模型把分數輸出成字串，json loads 照實解析成字串。改法是先轉成 float；更完整的是用驗證函式或 Pydantic 接住錯誤，失敗就重試或轉人工。
 
@@ -1992,7 +1992,7 @@ TypeError: unhashable type: 'list'
 - 函式回傳多個值用的是什麼？→ tuple：`return a, b`。
 - 想要有欄位名稱的 tuple？→ `collections.namedtuple`，或 `@dataclass(frozen=True)`。
 
-**口說版**
+**20 秒口答**
 
 list 可變，tuple 不可變，所以 tuple 可以當 dict 的 key 或放進 set，list 不行。用途上，list 放同一類、數量會變的東西，tuple 放固定結構的一筆資料。例如座標的經緯度，或函式一次回傳多個值，我會用 tuple。
 
@@ -2026,7 +2026,7 @@ list 可變，tuple 不可變，所以 tuple 可以當 dict 的 key 或放進 se
 - 名單會一直變動，還適合 set 嗎？→ 適合，`add` / `discard` 也是平均 `O(1)`。
 - 還要保留順序呢？→ 用 dict 的 key（Python 3.7 起保留插入順序），查找一樣是 `O(1)`。
 
-**口說版**
+**20 秒口答**
 
 我會用 set。list 查找要從頭一個一個比，是 O n；set 底層是 hash table，用 hash 直接算出位置，平均是 O 一。代價是比較吃記憶體、沒有順序，元素也必須能 hash。像封鎖名單這種大量重複查詢的情況，一定是轉成 set。
 
@@ -2075,7 +2075,7 @@ print(b)
 - `deepcopy` 的代價？→ 要走遍整個結構，慢也耗記憶體；物件很大時考慮只複製會改的那部分。
 - 什麼時候淺複製就夠？→ 值都是不可變的（數字、字串），或內層本來就打算共用。
 
-**口說版**
+**20 秒口答**
 
 淺複製只做出新的外層，裡面的 list 或 dict 還是同一個物件；深複製會把內層也遞迴複製一份。所以設定裡有巢狀的 tools list，用 dict 的 copy 再 append，原本的設定也會被改。這種情況我會用 deepcopy。
 
@@ -2139,7 +2139,7 @@ print(add_item("b"))
 - dataclass 的欄位要預設空 list 怎麼寫？→ `field(default_factory=list)`；直接寫 `= []` 會報 `ValueError`。
 - class 屬性也有同樣的問題嗎？→ 有，在類別層級寫 `members = []`，所有實例共用（見 Q35）。
 
-**口說版**
+**20 秒口答**
 
 因為預設參數在定義函式時只建立一次，之後每次沒傳參數的呼叫都共用同一個 list，資料會越積越多。例如呼叫兩次加 a 和加 b，第二次會拿到 a 和 b。正確寫法是預設值用 None，在函式裡判斷是 None 才建立新的 list。
 
@@ -2214,7 +2214,7 @@ print(a.members, b.members)
 - 類別變數是 int，`a.count = 5` 會改到 B 嗎？→ 不會。這是**賦值**，會在 `a` 身上建立一個同名的實例變數，遮住類別變數；只有 `append` 這種改物件的操作才會影響大家。
 - `self` 是什麼？→ 呼叫方法時自動傳入的實例本身，`a.add("amy")` 等於 `Team.add(a, "amy")`。
 
-**口說版**
+**20 秒口答**
 
 因為 members 寫在類別層級，是所有實例共用的類別變數。self 點 members 在實例上找不到，就往類別找到那個共用的 list，所以 append 兩隊都看得到。每個實例自己的資料，要在 init 裡用 self 賦值。
 
@@ -2269,7 +2269,7 @@ line 2
 - generator 可以走兩次嗎？→ 不行，走完就空了（上面最後的 `[]`），要重新呼叫函式建立新的。
 - iterator 和 iterable 差在哪？→ iterable 是能被 `for` 走的東西（有 `__iter__`，例如 list）；iterator 是「正在走」的那個游標（有 `__next__`）。generator 是一種 iterator。
 
-**口說版**
+**20 秒口答**
 
 generator 是有 yield 的函式，呼叫時不會馬上執行，每次跟它要值才跑到下一個 yield，交出值後暫停；return 則是直接結束函式。好處是要一個才算一個，很省記憶體，例如逐行處理大檔案，或逐段交出模型的串流回應。
 
@@ -2329,7 +2329,7 @@ caught: bad row
 - `__exit__` 回傳 `True` 會怎樣？→ 例外會被吞掉，不再往外傳；一般不要這樣做。
 - 一次開兩個檔案？→ `with open(a) as f1, open(b) as f2:`。
 
-**口說版**
+**20 秒口答**
 
 with 會在進入區塊時呼叫 enter，離開時一定呼叫 exit，就算中間發生例外也一樣。所以用 with 開檔案，不管有沒有出錯都會自動關檔，不用自己寫 try finally。除了檔案，鎖、資料庫交易、計時這類需要成對清理的資源，我都會用 with。
 
@@ -2386,7 +2386,7 @@ add
 - 要寫帶參數的 decorator，例如 `@retry(times=3)`？→ 多包一層：`retry(times)` 回傳真正的 decorator，decorator 再回傳 `wrapper`，總共三層函式。
 - 實務上用在哪？→ 重試、快取（`functools.lru_cache`）、計時、記 log、權限檢查、FastAPI 的路由 `@app.get(...)`。
 
-**口說版**
+**20 秒口答**
 
 decorator 是接收一個函式、回傳新函式的函式，不改原本的程式碼就能加上額外行為。在函式上面寫小老鼠 log call，等於把函式換成包裝過的版本。實務上我用它做重試、快取和記 log，並用 wraps 保留函式名稱。
 
@@ -2422,7 +2422,7 @@ NumPy 這類 C 擴充在計算時會釋放 GIL，所以不受影響。Python 3.1
 - multiprocessing 的代價？→ 啟動 process 比較慢、記憶體不共享，傳資料要 pickle 序列化。
 - asyncio 裡呼叫 `time.sleep(1)` 或同步的 `requests` 會怎樣？→ 整個 event loop 被卡住，其他任務都不能跑；要用 `await asyncio.sleep()` 和支援 async 的函式庫（例如 `httpx`），或用 `asyncio.to_thread` 丟到執行緒。
 
-**口說版**
+**20 秒口答**
 
 GIL 讓同一時間只有一個執行緒跑 Python 程式碼，但等 I/O 時會釋放。所以 CPU 密集的計算要用 multiprocessing 才吃得到多核心，等網路這種 I/O 密集的工作用 threading 或 asyncio，例如並行呼叫模型 API。
 
@@ -2485,7 +2485,7 @@ asyncio.run(main())
 - `gather` 裡有一個丟例外，預設會怎樣？→ `await gather` 直接丟出第一個例外，其他任務繼續跑但你拿不到它們的結果；所以用 `return_exceptions=True` 或 `asyncio.TaskGroup` 處理。
 - 不想改成 async，有更簡單的方法嗎？→ `concurrent.futures.ThreadPoolExecutor` 搭配同步的 SDK，`max_workers` 控制並行數量。
 
-**口說版**
+**20 秒口答**
 
 呼叫 API 是 I/O 密集，我會用 asyncio 的 gather 同時發出請求，總時間接近最慢的那一個。實務上用 Semaphore 限制同時的請求數，避免撞到速率限制。每個請求設逾時，暫時性錯誤用指數退避重試，單一失敗不拖垮其他結果。
 

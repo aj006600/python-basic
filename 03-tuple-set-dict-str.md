@@ -1576,34 +1576,66 @@ RuntimeError: dictionary changed size during iteration
 
 ---
 
-## 口說版答案
+## 20 秒口答
+
+先看面試官的問題，自己講一次、控制在 20 秒內，再對照下面的回答。
+
+面試官：tuple 是什麼？只有一個元素的 tuple 怎麼寫？
 
 tuple 是不可變的序列，建好之後不能新增、刪除或改某一格。決定它是不是 tuple 的是逗號，不是括號，所以只有一個元素時要寫一加逗號。例如括號裡只寫一，那只是整數一而已。
 
+面試官：tuple 裡面放 list，這個 tuple 還算不可變嗎？
+
 tuple 不可變指的是每一格指向哪個物件不能換，但格子裡的 list 本身還是能改。所以對裡面的 list 做 append 會成功，把那一格換成新的 list 就會報 TypeError。這種 tuple 也不能當 dict 的 key。
+
+面試官：tuple 解包是什麼？個數對不上會怎樣？
 
 解包是把 tuple 的元素一次拆給好幾個變數，左右兩邊個數要一樣，不然會報 ValueError。加星號的變數可以接住剩下的全部，而且一定是 list。最常見的例子是 a 逗號 b 等於 b 逗號 a，一行就交換兩個變數。
 
+面試官：set 有什麼特性？適合用在哪裡？
+
 set 是無序而且不重複的集合，底層是 hash table，所以查某個值在不在平均是 O(1)。它很適合拿來去重，也支援聯集、交集、差集。例如兩個使用者清單取交集，就能找出共同的使用者。
+
+面試官：set 能用索引取值嗎？能放 list 嗎？
 
 set 沒有順序，所以不能用索引取值，會報 not subscriptable。它的元素必須能 hash，所以不能放 list，要改用 tuple。另外空的大括號是空 dict，不是空 set，空 set 要寫 set 加括號。
 
+面試官：dict 用中括號取值和用 get 差在哪？
+
 dict 用中括號取值時，key 不存在會報 KeyError；用 get 則會回傳 None 或我給的預設值。差別在於一定要有的 key 我用中括號，讓錯誤早點出現；可能沒有的才用 get。例如讀設定檔的選填欄位，就用 get 給預設值。
+
+面試官：哪些東西可以當 dict 的 key？為什麼 list 不行？
 
 dict 的 key 必須是 hashable，也就是不可變的東西，像數字、字串、裡面都能 hash 的 tuple。因為 dict 用 key 的 hash 決定存放位置，可變的 key 一改就找不到了。所以 list、dict、set 都不能當 key。
 
+面試官：怎麼遍歷 dict？可以邊遍歷邊刪 key 嗎？
+
 for 一個 dict 拿到的是 key，要連 value 一起拿就用 items。迭代途中增刪 key 會報 RuntimeError，因為大小變了，只改 value 沒問題。要刪東西時，我對 key 的複本迭代，或建一個新的 dict。
+
+面試官：dict comprehension 怎麼寫？
 
 dict comprehension 是用大括號加上 key 冒號 value 再接 for，一行建出一個 dict。它比先建空 dict 再用迴圈塞值簡潔，也可以加 if 篩選。例如把單字對應到長度，或把 key 和 value 對調。
 
+面試官：要分組或計數的時候，你會怎麼寫？
+
 setdefault 是 key 不存在時先放入預設值，再回傳那個值，很適合分組。Counter 是專門計數的 dict，查不存在的 key 會回傳零而不是報錯。例如計算每個字出現幾次，一行 Counter 就完成，還能用 most_common 取前幾名。
+
+面試官：呼叫了字串的 upper，為什麼原本的字串沒變？
 
 字串是不可變的，所以 upper、replace、strip 這些方法都不會改原字串，而是回傳一個新字串。這點和 list 的 sort 原地修改剛好相反。所以呼叫完一定要接回來，例如 s 等於 s 點 strip，不然什麼都沒變。
 
+面試官：split、join、strip、replace 各做什麼？
+
 split 把字串依分隔符切成 list，不帶參數時會忽略多餘的空白；join 是分隔字串的方法，把 list 串回字串，元素必須都是字串。strip 去掉頭尾空白，replace 把所有符合的子字串換掉。例如用逗號 join 一串名字。
+
+面試官：f-string 是什麼？有什麼好處？
 
 f-string 是在字串前加 f，大括號裡可以直接放變數或運算式。它比用加號串接好讀，還會自動轉成字串，也能指定格式。例如冒號點二 f 可以固定兩位小數，變數後面加等號可以連名字一起印出來，方便 debug。
 
+面試官：字串加數字會怎樣？要怎麼改？
+
 字串加數字會報 TypeError，因為加號兩邊型別要一致，Python 不會自動轉型。要先用 str 把數字轉成字串，或改用 f-string，或在 print 裡用逗號分開。但字串乘整數是合法的，代表重複幾次。
+
+面試官：tuple、set、dict、str 這四種容器怎麼比較？
 
 四種容器用四個問題記：有沒有順序、能不能改、能不能重複、怎麼取值。tuple 和 str 有順序但不能改，set 沒順序也不能重複，dict 保留插入順序、key 不重複。取值時 tuple 和 str 用索引，dict 用 key，set 只能用 in。

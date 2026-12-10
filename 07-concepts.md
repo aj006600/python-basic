@@ -1709,34 +1709,66 @@ caught
 
 ---
 
-## 口說版答案
+## 20 秒口答
+
+先看面試官的問題，自己講一次、控制在 20 秒內，再對照下面的回答。
+
+面試官：list 和 tuple 差在哪？什麼時候用 tuple？
 
 list 和 tuple 都是有順序的序列，差別在 list 可變、tuple 不可變。因為不可變，tuple 可以當 dict 的 key，也比較省記憶體，適合表示結構固定的資料。例如座標或函式一次回傳多個值用 tuple，數量會增減的資料用 list。
 
+面試官：查一個值在不在裡面，list 和 set 誰比較快？為什麼？
+
 在 list 裡用 in 查找要從頭一個一個比，是 O(n)；set 是先算元素的 hash，直接找到位置，平均 O(1)。代價是 set 的元素必須能算 hash，也不保留順序和重複值。例如要反覆檢查某個 id 有沒有出現過，我會先轉成 set。
+
+面試官：可變和不可變物件差在哪？
 
 可變物件像 list、dict、set 可以原地修改，不可變物件像 int、str、tuple 建立後就不能改。差別在共用的時候，改可變物件會影響所有指向它的名字，不可變物件的修改則是產生新物件。這也是只有不可變的物件能當 dict key 的原因。
 
+面試官：淺複製和深複製差在哪？
+
 淺複製只做出新的外層容器，內層元素還是同一批物件；深複製用 deepcopy，連內層的可變物件也遞迴複製。所以巢狀 list 淺複製之後改內層，兩邊會一起變。元素都不可變時淺複製就夠了，深複製比較慢，需要時才用。
+
+面試官：雙等號和 is 差在哪？
 
 雙等號比的是值相不相等，is 比的是是不是同一個物件。兩個內容一樣的 list，用雙等號比是 True，用 is 比是 False。所以比較值一律用雙等號，is 只拿來判斷是不是 None。
 
+面試官：iterable 和 iterator 差在哪？
+
 iterable 是能被 for 走的東西；iterator 是記得位置的物件，每次 next 取一個，走完丟出 StopIteration。for 迴圈底層就是先 iter 再一直 next。所以 list 能重走，iterator 只能走一次。
+
+面試官：generator 和 yield 是什麼？
 
 有 yield 的函式呼叫後不會馬上執行，而是回傳一個 generator。每次要下一個值才跑到下一個 yield 暫停，並保留區域變數，所以是惰性的、很省記憶體。例如逐行讀大檔案，或串流輸出模型的 token。
 
+面試官：list comprehension 和 generator expression 差在哪？
+
 list comprehension 用中括號，立刻算出所有元素放進記憶體；generator expression 用小括號，用到才一個一個算。所以資料很大、只走一次時用 generator 比較省記憶體。但要索引、算長度或重複使用，就要用 list。
+
+面試官：decorator 是什麼？
 
 decorator 是接收函式、回傳新函式的函式，能在不改原程式的情況下加功能，像 log、重試、快取。在函式上加 at 符號，等於把函式丟進 decorator 再重新賦值。我會在 wrapper 加上 wraps，保留原函式的名字。
 
+面試官：with 和 context manager 是做什麼的？
+
 with 搭配 context manager，保證進入時準備、離開時清理，出例外也一定會清理。原理是進入時呼叫 dunder enter，離開時呼叫 dunder exit。例如用 with 開檔案，區塊結束就自動關檔，不用自己寫 try finally。
+
+面試官：dunder init 和 self 是什麼？
 
 dunder init 是物件建立之後用來設定初始屬性的方法，self 代表這個物件自己。用物件呼叫方法時，Python 會自動把物件本身當成第一個參數 self 傳進去。所以定義方法時一定要寫 self，忘了寫會出現參數數量不對的 TypeError。
 
+面試官：類別變數和實例變數差在哪？
+
 類別變數寫在 class 底下，所有實例共用一份；實例變數在 dunder init 裡用 self 設定，每個物件各一份。讀屬性時先找實例，找不到才找類別。所以 list 這種可變的東西放在類別變數會被所有物件共用，應該放進 dunder init。
+
+面試官：GIL 是什麼？threading、multiprocessing、asyncio 各適合什麼？
 
 GIL 是 CPython 的全域鎖，同時只有一個 thread 能執行 bytecode。所以計算密集的工作用 threading 不會快，要用 multiprocessing；等 I/O 時會放開 GIL，所以大量呼叫模型 API 我會用 asyncio。
 
+面試官：型別提示有什麼用？Python 執行時會檢查嗎？
+
 型別提示是在變數和參數旁邊標註預期的型別，但 Python 執行時不會檢查，標了 int 傳字串也照樣執行。它的價值在可讀性、IDE 補全，以及讓 mypy 這類工具在執行前抓錯。Pydantic 和 FastAPI 也會讀型別提示，在執行時驗證資料。
+
+面試官：為什麼要用虛擬環境？
 
 虛擬環境是讓每個專案有自己一份獨立的 Python 套件。這樣不同專案可以用不同版本的套件，不會互相衝突，也不會弄亂系統的 Python。我會用 venv 或 uv 建環境，再把依賴寫進 requirements 或 lock 檔，讓別人能裝出一樣的環境。

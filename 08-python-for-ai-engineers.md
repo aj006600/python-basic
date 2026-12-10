@@ -1490,14 +1490,26 @@ asyncio.run(main())
 
 ---
 
-## 口說版答案
+## 20 秒口答
+
+先看面試官的問題，自己講一次、控制在 20 秒內，再對照下面的回答。
+
+面試官：json loads 和 dumps 差在哪？Python 和 JSON 的型別怎麼對應？
 
 json loads 把 JSON 字串轉成 Python 物件，dumps 反過來轉成字串。JSON 的型別比較少，所以 tuple 會變 list，整數 key 會變字串。中文預設會轉成 u 編碼，加 ensure ascii 等於 False 才保留。
 
+面試官：模型回傳的 JSON 解析失敗，你會怎麼處理？
+
 模型就算被要求只回 JSON，還是常多了說明文字或包了 Markdown 圍欄。所以我先擷取第一個到最後一個大括號，再用 try 包住 json loads。失敗就帶著錯誤訊息重問一兩次，最後回傳 fallback 並記錄原始輸出。
+
+面試官：要同時呼叫很多次模型 API，你會怎麼寫？
 
 呼叫模型 API 大多在等網路，所以用 async，用 gather 同時送出多個請求，總時間約等於最慢的那個，結果順序和傳入順序一樣。實務上再用 Semaphore 限制同時數量，用 return exceptions 收集失敗，並加上逾時。
 
+面試官：Pydantic 是做什麼的？和 json loads 差在哪？
+
 Pydantic 用 class 宣告欄位和型別，一次完成解析、型別轉換和驗證。json loads 成功只代表語法對，Pydantic 才能確認欄位齊全、型別正確。例如驗證失敗會丟 ValidationError，我會把訊息回給模型修正。
+
+面試官：呼叫外部 API 失敗時，你怎麼決定要不要重試？
 
 呼叫外部 API 我只重試暫時性錯誤，像逾時、429 和 5xx，400、401 重送也沒用就直接丟出來。重試用 exponential backoff 加 jitter，等待時間加倍再加點隨機，避免大家同時重試。次數用完就往上丟或回傳 fallback。
