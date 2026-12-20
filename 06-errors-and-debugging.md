@@ -1,100 +1,118 @@
 # 第 6 章 讀錯誤訊息與 Debug【必考】
 
-> **一句話重點**：traceback **由下往上讀**：最後一行說「什麼錯」，最後一個 `File` 和 `^^^` 說「錯在哪一行的哪個運算」，再往上才是「怎麼一路呼叫到這裡」。但**報錯的那一行不一定是寫錯的那一行**，要往回追那個值是從哪裡來的。
-
-面試的 Debug 題就是：給你程式和錯誤訊息，問「哪裡錯、為什麼、怎麼改」。這章教一套固定的讀法和答題順序，再把常見的錯誤一個一個看過。
-
-| 考點 | 優先級 |
-|---|---|
-| 怎麼讀 traceback | 【必考】 |
-| Debug 答題四步驟 | 【必考】 |
-| 報錯的那一行不一定是寫錯的那一行 | 【必考】 |
-| 常見錯誤類型（圖鑑） | 【必考】 |
-| try / except / else / finally 的執行順序 | 【必考】 |
-| except 的比對順序、不要寫 bare except | 【常考】 |
-| raise：主動丟出錯誤 | 【常考】 |
-| raise ... from：保留原始錯誤 | 【加分】 |
+> **一句話重點**：traceback **由下往上讀**：最後一行說「什麼錯」，最後一個 `File` 和 `^^^` 說「錯在哪一行的哪個運算」，再往上才是「怎麼一路呼叫到這裡」。但**報錯的那一行不一定是寫錯的那一行**，要往回追那個值是從哪裡來的。面試的 Debug 題就是：給你程式和錯誤訊息，問「哪裡錯、為什麼、怎麼改」，照一套固定的讀法和答題四步驟回答。
 
 ---
 
-## 觀念說明與最小範例
+## 6.1 讀 traceback 與答題四步驟【必考】
 
-### 1. 怎麼讀 traceback【必考】
+<details>
+<summary>觀念說明</summary>
 
-traceback 是 Python 出錯時印出的「事故報告」。它的排列是**最早的呼叫在最上面、出事的地方在最下面**（標題的 most recent call last 就是這個意思），所以要**由下往上讀**。
+traceback 是 Python 出錯時印出的「事故報告」。它的排列是**最早的呼叫在最上面、出事的地方在最下面**（標題的 most recent call last 就是這個意思），所以要**由下往上讀**。題 1 的 traceback 照這個順序讀：
 
-<!-- verify: error KeyError -->
+```text
+Traceback (most recent call last):          ③ 最後才看：誰呼叫誰（由上往下 = 由外往內）
+  File "main.py", line 8, in <module>          主程式第 8 行呼叫 load(...)
+    print(load(["amy,30", "bob"]))
+          ~~~~^^^^^^^^^^^^^^^^^^^
+  File "main.py", line 6, in load              load 的第 6 行（list comprehension 裡）呼叫 parse(x)
+    return [parse(x) for x in lines]
+            ~~~~~^^^
+  File "main.py", line 2, in parse          ② 再看：最後一個 File 就是出事的那一行
+    name, age = line.split(",")
+    ^^^^^^^^^                                  ^^^ 指出是哪個運算出事：解包成 name, age
+ValueError: not enough values to unpack (expected 2, got 1)
+                                            ① 先看：錯誤類型 ValueError，解包時只拿到 1 個值
+```
+
+| 步驟 | 看哪裡 | 讀到什麼 |
+|---|---|---|
+| ① | **最後一行**：`錯誤類型: 訊息` | 什麼錯 |
+| ② | **最後一個 `File`**：檔名、行號、函式名，加上那行程式和 `^^^` | 錯在哪一行的哪個運算 |
+| ③ | **往上的每一段**：呼叫過程，每段一層函式 | 怎麼一路呼叫到這裡；最上面的 `File` 是最外層的起點，不是錯的地方 |
+
+`^^^` 和 `~~~` 是 Python 3.11 開始才有的標記：`^` 指出**真正失敗的那個運算**，`~` 是它周圍的運算式。舊版本只會給行號。
+
+面試的 Debug 題照四步驟回答，每一步一兩句：**這是什麼錯 → 發生在哪一行 → 真正的原因在哪一行 → 怎麼改**（表格見[小抄第 5 節](cheatsheet.md#5-debug-答題四步驟)）。第 3 步是拉開分數的地方：只說「第 3 行錯了」不夠，要說出**為什麼這個值會是這樣**。
+
+</details>
+
+**題 1**（Debug）讀取名單
+
+<!-- verify: error ValueError -->
 
 ```python
-def get_price(item):
-    return item["price"]
+def parse(line):
+    name, age = line.split(",")
+    return name, int(age)
 
-def total(items):
-    s = 0
-    for it in items:
-        s += get_price(it)
-    return s
+def load(lines):
+    return [parse(x) for x in lines]
 
-cart = [{"price": 10}, {"name": "pen"}]
-print(total(cart))
+print(load(["amy,30", "bob"]))
 ```
 
 <!-- output -->
 ```text
 Traceback (most recent call last):
-  File "main.py", line 11, in <module>
-    print(total(cart))
-          ~~~~~^^^^^^
-  File "main.py", line 7, in total
-    s += get_price(it)
-         ~~~~~~~~~^^^^
-  File "main.py", line 2, in get_price
-    return item["price"]
-           ~~~~^^^^^^^^^
-KeyError: 'price'
+  File "main.py", line 8, in <module>
+    print(load(["amy,30", "bob"]))
+          ~~~~^^^^^^^^^^^^^^^^^^^
+  File "main.py", line 6, in load
+    return [parse(x) for x in lines]
+            ~~~~~^^^
+  File "main.py", line 2, in parse
+    name, age = line.split(",")
+    ^^^^^^^^^
+ValueError: not enough values to unpack (expected 2, got 1)
 ```
 <!-- /output -->
 
-照這個順序讀：
+<details>
+<summary>答案</summary>
 
-```text
-Traceback (most recent call last):          ③ 最後才看：誰呼叫誰（由上往下 = 由外往內）
-  File "main.py", line 11, in <module>         主程式第 11 行呼叫 total(cart)
-    print(total(cart))
-          ~~~~~^^^^^^
-  File "main.py", line 7, in total             total 的第 7 行呼叫 get_price(it)
-    s += get_price(it)
-         ~~~~~~~~~^^^^
-  File "main.py", line 2, in get_price      ② 再看：最後一個 File 就是出事的那一行
-    return item["price"]
-           ~~~~^^^^^^^^^                       ^^^ 指出是哪個運算出事：取 ["price"]
-KeyError: 'price'                           ① 先看：錯誤類型 KeyError，找不到的 key 是 'price'
-```
+1. **什麼錯**：`ValueError`，解包時只拿到 1 個值。
+2. **哪一行**：最後一個 `File`，`parse` 的第 2 行 `name, age = line.split(",")`。最上面的 `File` 是**最外層**的呼叫（主程式第 8 行），它只是起點，`print` 沒有問題。
+3. **真正原因**：**資料**。`"bob"` 沒有逗號，`split(",")` 只切出一段。
+4. **怎麼改**：先確認資料格式。壞掉的那一筆要跳過並記錄，或在 `parse` 裡檢查後主動 `raise` 一個說清楚是哪一行的錯誤（6.5）。
 
-| 步驟 | 看哪裡 | 這個例子讀到什麼 |
-|---|---|---|
-| ① | **最後一行**：`錯誤類型: 訊息` | `KeyError: 'price'` → 有個 dict 沒有 `'price'` 這個 key |
-| ② | **最後一個 `File`**：檔名、行號、函式名，加上那行程式和 `^^^` | 第 2 行、`get_price` 裡的 `item["price"]` |
-| ③ | **往上的每一段**：呼叫過程，每段一層函式 | 主程式 → `total` → `get_price`，是在處理 `cart` 的某個元素時出事 |
+</details>
 
-`^^^` 和 `~~~` 是 Python 3.11 開始才有的標記：`^` 指出**真正失敗的那個運算**，`~` 是它周圍的運算式。舊版本只會給行號。
+**口答**：看到一段 traceback，你會怎麼讀？Debug 題你會怎麼回答？
 
-讀完的結論：`cart` 第二個元素 `{"name": "pen"}` 沒有 `price`。錯誤發生在 `get_price`，但問題出在**資料**。
+<details>
+<summary>20 秒口答與追問</summary>
 
-### 2. Debug 答題四步驟【必考】
+讀 traceback 要由下往上。最後一行是錯誤類型和訊息，最後一個 File 是出事的行號，最上面只是最外層的起點。Debug 題我照四個步驟回答：先說這是什麼錯，再說發生在哪一行，接著往回追真正的原因在哪一行，最後給一到兩種改法。第三步最重要，要說出值為什麼會是這樣。
 
-面試時照這個順序講，每一步一兩句：
+- 追問：如果最後一個 `File` 是套件內部的檔案呢？→ 通常不是套件的 bug。往上找**最後一個屬於自己程式碼**的那一層，看自己傳了什麼參數進去。
 
-| 步驟 | 要說什麼 | 從哪裡看 |
-|---|---|---|
-| 1. **這是什麼錯** | 錯誤類型 + 白話翻譯 | traceback 最後一行 |
-| 2. **發生在哪一行** | 行號和那一行在做什麼 | 最後一個 `File`、`^^^` |
-| 3. **真正的原因在哪一行** | 那個出問題的值是從哪裡來的 | 往回追變數的來源，必要時往上看呼叫過程 |
-| 4. **怎麼改** | 給一到兩種改法，說明差別 | |
+</details>
 
-第 3 步是拉開分數的地方：只說「第 3 行錯了」不夠，要說出**為什麼這個值會是這樣**。
+---
 
-### 3. 報錯的那一行不一定是寫錯的那一行【必考】
+## 6.2 報錯的那一行不一定是寫錯的那一行【必考】
+
+<details>
+<summary>觀念說明</summary>
+
+報錯的那一行只是第一個「用到」錯誤值的地方。看到錯誤先問：**這個值是從哪裡來的？** 往回追哪一行賦值給它、哪個函式回傳它（題 2）。
+
+常見的「報錯行 ≠ 寫錯行」：
+
+| 報錯的樣子 | 真正原因通常在 |
+|---|---|
+| `'NoneType' object is not subscriptable`、`'NoneType' object has no attribute ...` | 前面某個**回傳 `None`** 的東西：`sort()`、`append()` 這類原地修改方法、**忘了 `return`** 的函式、`dict.get()` 找不到（題 2、25、26、27、33） |
+| 函式裡的 `KeyError`、`IndexError`、`TypeError`、`ValueError` | **呼叫端傳進來的資料**不對（題 1） |
+| `'int' object is not callable`、`'list' object is not callable` | 更前面把 `sum`、`list` 這類內建函式的名字**拿去當變數**（題 31） |
+| `UnboundLocalError` | 函式裡對同名變數賦值，常常在**後面**某一行（題 28 是同一行的等號左邊） |
+| `SyntaxError` | 常常是**上一行**沒關的括號、少的逗號（題 24） |
+| `RecursionError` | 終止條件（base case）寫錯或漏了（題 32） |
+
+</details>
+
+**題 2**（Debug）排序後取第一個
 
 <!-- verify: error TypeError -->
 
@@ -114,12 +132,15 @@ TypeError: 'NoneType' object is not subscriptable
 ```
 <!-- /output -->
 
-照四步驟回答：
+<details>
+<summary>答案</summary>
 
 1. **什麼錯**：`TypeError`，對 `None` 取索引。
 2. **哪一行**：第 3 行 `x[0]`。
-3. **真正原因**：第 2 行。`list.sort()` 是**原地排序、回傳 `None`**，所以 `x` 是 `None`。第 3 行只是第一個「用到」這個 `None` 的地方。
+3. **真正原因**：第 2 行。`list.sort()` 是**原地排序、回傳 `None`**（第 2 章），所以 `x` 是 `None`。第 3 行只是第一個「用到」這個 `None` 的地方。
 4. **怎麼改**：要新的排序結果就用 `sorted()`；要原地排就分成兩行。
+
+改法一：`sorted()` 回傳新的 list
 
 ```python
 nums = [3, 1, 2]
@@ -133,6 +154,8 @@ print(x[0])
 ```
 <!-- /output -->
 
+改法二：原地排序，之後直接用 `nums`
+
 ```python
 nums = [3, 1, 2]
 nums.sort()
@@ -145,18 +168,25 @@ print(nums[0])
 ```
 <!-- /output -->
 
-常見的「報錯行 ≠ 寫錯行」：
+</details>
 
-| 報錯的樣子 | 真正原因通常在 |
-|---|---|
-| `'NoneType' object is not subscriptable`、`'NoneType' object has no attribute ...` | 前面某個**回傳 `None`** 的東西：`sort()`、`append()` 這類原地修改方法、**忘了 `return`** 的函式、`dict.get()` 找不到 |
-| 函式裡的 `KeyError`、`IndexError`、`TypeError` | **呼叫端傳進來的資料**不對 |
-| `'int' object is not callable`、`'list' object is not callable` | 更前面把 `sum`、`list` 這類內建函式的名字**拿去當變數** |
-| `UnboundLocalError` | 函式**後面**某一行對同名變數賦值 |
-| `SyntaxError` | 常常是**上一行**沒關的括號、少的逗號 |
-| `RecursionError` | 終止條件（base case）寫錯或漏了 |
+**口答**：報錯的那一行就是寫錯的那一行嗎？
 
-### 4. try / except / else / finally 的執行順序【必考】
+<details>
+<summary>20 秒口答與追問</summary>
+
+報錯的那一行只是第一個用到錯誤值的地方，不一定是寫錯的地方。例如 x 等於 nums 點 sort，下一行取 x 的第零個就報 TypeError，但錯在上一行，因為 sort 回傳 None。所以看到 None 的錯誤，我會先往回追值從哪來。
+
+- 追問：怎麼找到真正的原因？→ 往回追那個值從哪裡來：哪一行賦值給它、哪個函式回傳它。必要時在中間 `print` 出來，或用 `breakpoint()` 進 debugger 一步一步看。
+
+</details>
+
+---
+
+## 6.3 try / except / else / finally 的執行順序【必考】
+
+<details>
+<summary>觀念說明</summary>
 
 | 區塊 | 什麼時候執行 |
 |---|---|
@@ -165,810 +195,13 @@ print(nums[0])
 | `else` | `try` **沒有**發生錯誤時 |
 | `finally` | **一定**執行：有沒有錯、有沒有被接住、有沒有 `return` 都一樣 |
 
-```python
-def parse(text):
-    try:
-        n = int(text)
-    except ValueError:
-        print("not a number")
-        return None
-    else:
-        print("ok")
-        return n
-    finally:
-        print("done")
+`finally` 最常用來**釋放資源**（關檔案、關連線、釋放 lock）。檔案和連線這種情況更常用 `with`，它會自動做同樣的事（第 7 章）。
 
-print(parse("12"))
-print(parse("ab"))
-```
+猜輸出題中途報錯時，答案要包含「報錯前印了什麼」和「是什麼錯」。
 
-<!-- output -->
-```text
-ok
-done
-12
-not a number
-done
-None
-```
-<!-- /output -->
+</details>
 
-`return` 之前，`finally` 會先跑完，所以 `done` 印在回傳值前面。
-
-```text
-parse("12")：try ✅ → else（印 ok，準備回傳 12）→ finally（印 done）→ 回傳 12
-parse("ab")：try ❌ ValueError → except（印 not a number，準備回傳 None）→ finally（印 done）→ 回傳 None
-```
-
-`finally` 最常用來**釋放資源**（關檔案、關連線）。檔案這種情況更常用 `with`，它會自動做同樣的事（第 7 章）。
-
-### 5. except 的比對順序、不要寫 bare except【常考】
-
-多個 `except` 時，Python **由上往下找第一個符合的**，後面的就不看了。子類別也算符合，所以**具體的錯誤要寫在前面**，`Exception` 這種大範圍的放最後：
-
-```python
-try:
-    int("x")
-except Exception:
-    print("Exception")
-except ValueError:
-    print("ValueError")
-```
-
-<!-- output -->
-```text
-Exception
-```
-<!-- /output -->
-
-`ValueError` 是 `Exception` 的子類別，被第一個 `except` 接走了，第二個永遠不會執行。
-
-一次接多種錯誤，用 **tuple**：
-
-```python
-try:
-    [1, 2][5]
-except (KeyError, IndexError) as e:
-    print(type(e).__name__, e)
-```
-
-<!-- output -->
-```text
-IndexError list index out of range
-```
-<!-- /output -->
-
-**不要寫 bare except**（`except:` 什麼都不寫）或 `except Exception: pass`：它會把**所有**錯誤都吞掉，包括你自己的 bug。
-
-```python
-def get_name(user):
-    try:
-        return user["name"].uper()
-    except:
-        return "unknown"
-
-print(get_name({"name": "amy"}))
-```
-
-<!-- output -->
-```text
-unknown
-```
-<!-- /output -->
-
-本來只想處理「沒有 `name` 這個 key」，結果 `.uper()` 打錯字的 `AttributeError` 也被吞掉，程式安靜地回傳錯的結果。只接你**預期會發生**的錯誤：
-
-<!-- verify: error AttributeError -->
-
-```python
-def get_name(user):
-    try:
-        return user["name"].uper()
-    except KeyError:
-        return "unknown"
-
-print(get_name({"name": "amy"}))
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 7, in <module>
-    print(get_name({"name": "amy"}))
-          ~~~~~~~~^^^^^^^^^^^^^^^^^
-  File "main.py", line 3, in get_name
-    return user["name"].uper()
-           ^^^^^^^^^^^^^^^^^
-AttributeError: 'str' object has no attribute 'uper'. Did you mean: 'upper'?
-```
-<!-- /output -->
-
-這樣打錯字會直接報錯，一眼就看到。另外 bare except 也會接住 `KeyboardInterrupt`（按 Ctrl+C）和 `SystemExit`，讓程式連停都停不下來。
-
-```text
-BaseException
- ├── KeyboardInterrupt        ← bare except 也會接到這些
- ├── SystemExit
- └── Exception                ← except Exception 只到這裡
-      ├── ValueError
-      ├── TypeError
-      ├── LookupError
-      │    ├── IndexError
-      │    └── KeyError
-      ├── ArithmeticError
-      │    └── ZeroDivisionError
-      ├── NameError
-      │    └── UnboundLocalError
-      ├── AttributeError
-      ├── OSError
-      │    └── FileNotFoundError
-      ├── ImportError
-      │    └── ModuleNotFoundError
-      └── RuntimeError
-           └── RecursionError
-```
-
-### 6. raise：主動丟出錯誤【常考】
-
-參數不合法時，與其讓程式帶著錯的值繼續跑、在很遠的地方才出事，不如**一開始就主動 `raise`**，訊息寫清楚：
-
-<!-- verify: error ValueError -->
-
-```python
-def set_age(age):
-    if age < 0:
-        raise ValueError(f"age must be >= 0, got {age}")
-    return age
-
-set_age(-1)
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 6, in <module>
-    set_age(-1)
-    ~~~~~~~^^^^
-  File "main.py", line 3, in set_age
-    raise ValueError(f"age must be >= 0, got {age}")
-ValueError: age must be >= 0, got -1
-```
-<!-- /output -->
-
-呼叫端可以用 `except ValueError as e` 接住，`e` 印出來就是那段訊息：
-
-```python
-def set_age(age):
-    if age < 0:
-        raise ValueError(f"age must be >= 0, got {age}")
-    return age
-
-try:
-    set_age(-1)
-except ValueError as e:
-    print("error:", e)
-```
-
-<!-- output -->
-```text
-error: age must be >= 0, got -1
-```
-<!-- /output -->
-
-在 `except` 裡只寫 `raise`（不加東西）是**把同一個錯誤再丟出去**，常用在「記一下 log，但不打算處理」：
-
-<!-- verify: error ZeroDivisionError -->
-
-```python
-try:
-    1 / 0
-except ZeroDivisionError:
-    print("log: division failed")
-    raise
-```
-
-<!-- output -->
-```text
-log: division failed
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    1 / 0
-    ~~^~~
-ZeroDivisionError: division by zero
-```
-<!-- /output -->
-
-### 7. raise ... from：保留原始錯誤【加分】
-
-把低層的錯誤轉成更有意義的錯誤時，用 `raise 新錯誤 from 原錯誤`，traceback 會把兩個都印出來，不會弄丟真正的原因。這裡順便示範自訂錯誤類型：繼承 `Exception` 就好。
-
-<!-- verify: error ConfigError -->
-
-```python
-class ConfigError(Exception):
-    pass
-
-def parse_port(text):
-    try:
-        return int(text)
-    except ValueError as e:
-        raise ConfigError(f"port must be a number, got {text!r}") from e
-
-parse_port("80a")
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 6, in parse_port
-    return int(text)
-ValueError: invalid literal for int() with base 10: '80a'
-
-The above exception was the direct cause of the following exception:
-
-Traceback (most recent call last):
-  File "main.py", line 10, in <module>
-    parse_port("80a")
-    ~~~~~~~~~~^^^^^^^
-  File "main.py", line 8, in parse_port
-    raise ConfigError(f"port must be a number, got {text!r}") from e
-ConfigError: port must be a number, got '80a'
-```
-<!-- /output -->
-
-中間那句 *The above exception was the direct cause of the following exception* 就是 `from` 造成的：上面是原因（`int()` 的 `ValueError`），下面是你丟出的新錯誤。呼叫端只要 `except ConfigError` 就能處理所有設定錯誤，不用知道底層是哪個函式失敗。
-
----
-
-## 常見錯誤圖鑑
-
-每一種都是：最小重現程式 → 真實錯誤訊息 → 白話翻譯、常見成因、改法。
-
-### SyntaxError：語法錯誤
-
-<!-- verify: error SyntaxError -->
-
-```python
-x = 5
-if x = 1:
-    print(x)
-```
-
-<!-- output -->
-```text
-  File "main.py", line 2
-    if x = 1:
-       ^^^^^
-SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 這段不是合法的 Python，**整個檔案一行都不會執行**（注意沒有 `Traceback` 那行，因為程式根本沒開始跑） |
-| **常見成因** | `if` 裡用 `=` 而不是 `==`；少了冒號；括號、引號沒關；dict 或 list 少了逗號 |
-| **改法** | 看 `^` 指的位置**和它的上一行**；新版 Python 的訊息常直接告訴你答案（例如 `Maybe you meant '=='`） |
-
-括號沒關的版本，訊息會指回**開括號**的位置：
-
-<!-- verify: error SyntaxError -->
-
-```python
-print("start")
-print("end"
-```
-
-<!-- output -->
-```text
-  File "main.py", line 2
-    print("end"
-         ^
-SyntaxError: '(' was never closed
-```
-<!-- /output -->
-
-### IndentationError：縮排錯誤
-
-<!-- verify: error IndentationError -->
-
-```python
-def greet():
-print("hi")
-```
-
-<!-- output -->
-```text
-  File "main.py", line 2
-    print("hi")
-    ^^^^^
-IndentationError: expected an indented block after function definition on line 1
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 縮排不對。`def`、`if`、`for` 後面的區塊一定要縮排 |
-| **常見成因** | 冒號後面的區塊忘了縮排；同一個區塊縮排的空格數不一樣；混用 tab 和空白 |
-| **改法** | 統一用 4 個空白；讓編輯器把 tab 轉成空白 |
-
-`IndentationError` 是 `SyntaxError` 的子類別，所以它也是「整個檔案都不會執行」。
-
-### NameError：名字不存在
-
-<!-- verify: error NameError -->
-
-```python
-message = "hi"
-print(mesage)
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    print(mesage)
-          ^^^^^^
-NameError: name 'mesage' is not defined. Did you mean: 'message'?
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 用了一個還不存在的名字 |
-| **常見成因** | 打錯字；變數在定義之前就用了；變數定義在函式裡，卻在函式外面用；忘了 `import` |
-| **改法** | 看 `Did you mean` 的建議；確認定義的位置和順序 |
-
-### TypeError：型別不對
-
-`TypeError` 是 Debug 題最常見的錯誤，一個類型有很多種樣子，下面五個都要認得。
-
-**① 字串加數字**
-
-<!-- verify: error TypeError -->
-
-```python
-age = 18
-print("age: " + age)
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    print("age: " + age)
-          ~~~~~~~~^~~~~
-TypeError: can only concatenate str (not "int") to str
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 字串只能和字串用 `+` 串起來，Python 不會自動把數字轉成字串 |
-| **常見成因** | 組訊息時直接加數字；`input()` 讀進來的東西是字串，拿去和數字運算 |
-| **改法** | `"age: " + str(age)`，或用 f-string：`f"age: {age}"` |
-
-**② NoneType 不能取索引**
-
-<!-- verify: error TypeError -->
-
-```python
-nums = [3, 1, 2]
-first = nums.sort()
-print(first[0])
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 3, in <module>
-    print(first[0])
-          ~~~~~^^^
-TypeError: 'NoneType' object is not subscriptable
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 對 `None` 用了 `[]` |
-| **常見成因** | 接了原地修改方法（`sort`、`append`、`reverse`）的回傳值；函式忘了 `return` |
-| **改法** | 往回追這個變數是從哪來的；改用 `sorted()`，或補上 `return` |
-
-**③ 物件不能呼叫**
-
-<!-- verify: error TypeError -->
-
-```python
-sum = 10
-print(sum([1, 2, 3]))
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    print(sum([1, 2, 3]))
-          ~~~^^^^^^^^^^^
-TypeError: 'int' object is not callable
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 對一個不是函式的東西加了 `()` |
-| **常見成因** | 把 `sum`、`list`、`str`、`max` 這些內建函式的名字拿去當變數，之後要用函式時已經被蓋掉了 |
-| **改法** | 變數換名字（`total`、`nums`），不要用內建函式的名字 |
-
-**④ 少傳參數**
-
-<!-- verify: error TypeError -->
-
-```python
-def greet(name, greeting):
-    return f"{greeting}, {name}!"
-
-print(greet("Amy"))
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 4, in <module>
-    print(greet("Amy"))
-          ~~~~~^^^^^^^
-TypeError: greet() missing 1 required positional argument: 'greeting'
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 呼叫函式時參數給得不夠（或給太多） |
-| **常見成因** | 函式加了新參數但呼叫端沒改；class 的方法忘了寫 `self` |
-| **改法** | 把參數補上；或給參數預設值 `greeting="Hi"` |
-
-**⑤ unhashable（不能雜湊）**
-
-<!-- verify: error TypeError -->
-
-```python
-seen = set()
-seen.add([1, 2])
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    seen.add([1, 2])
-    ~~~~~~~~^^^^^^^^
-TypeError: unhashable type: 'list'
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | set 的元素和 dict 的 key 必須是不可變的（能算 hash），list 不行 |
-| **常見成因** | 把 list 放進 set、拿 list 當 dict 的 key |
-| **改法** | 換成 tuple：`seen.add((1, 2))` |
-
-### ValueError：型別對，但值不對
-
-<!-- verify: error ValueError -->
-
-```python
-price = int("3.5")
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 1, in <module>
-    price = int("3.5")
-ValueError: invalid literal for int() with base 10: '3.5'
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 型別對了（`int()` 可以吃字串），但這個字串的**內容**沒辦法轉成整數 |
-| **常見成因** | `int("3.5")`、`int("")`、`int("12a")`；解包時個數不合，例如 `a, b = [1, 2, 3]`；`list.remove(x)` 但 `x` 不在 list 裡 |
-| **改法** | 帶小數就先 `float()`；不確定格式就 `try / except ValueError` |
-
-### IndexError：索引超出範圍
-
-<!-- verify: error IndexError -->
-
-```python
-nums = [10, 20, 30]
-print(nums[3])
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    print(nums[3])
-          ~~~~^^^
-IndexError: list index out of range
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 只有 3 個元素，合法的索引是 0、1、2（或 -1 到 -3） |
-| **常見成因** | 差一（off-by-one）：`range(len(nums) + 1)`、`nums[i + 1]` 走到最後一個；對空 list 取 `[0]` |
-| **改法** | 檢查迴圈範圍；先判斷 `if nums:`。注意**切片不會報錯**：`nums[1:10]` 只回傳有的部分 |
-
-### KeyError：dict 沒有這個 key
-
-<!-- verify: error KeyError -->
-
-```python
-user = {"name": "Amy"}
-print(user["age"])
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    print(user["age"])
-          ~~~~^^^^^^^
-KeyError: 'age'
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 用 `d[key]` 取值，但 dict 裡沒有這個 key |
-| **常見成因** | key 打錯字或大小寫不同；計數時第一次遇到的 key 還沒初始化；外部資料（JSON、API 回應）少了欄位 |
-| **改法** | `user.get("age")`（找不到回傳 `None`）、`user.get("age", 0)`；先 `if "age" in user`；計數用 `defaultdict(int)` 或 `Counter` |
-
-### AttributeError：物件沒有這個屬性或方法
-
-<!-- verify: error AttributeError -->
-
-```python
-nums = [1, 2]
-nums.push(3)
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    nums.push(3)
-    ^^^^^^^^^
-AttributeError: 'list' object has no attribute 'push'
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 這個型別沒有這個方法，例如 list 沒有 `push`（那是 JavaScript），要用 `append` |
-| **常見成因** | 用了別的語言的方法名；方法名打錯；搞錯變數的型別（以為是字串，其實是 list） |
-| **改法** | 確認型別（`type(x)`）和方法名稱 |
-
-**NoneType 沒有某屬性**：和 TypeError ② 是同一類問題，最常見的是把原地修改方法的回傳值接回原變數：
-
-<!-- verify: error AttributeError -->
-
-```python
-names = ["amy", "bob"]
-names = names.append("cat")
-names.append("dan")
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 3, in <module>
-    names.append("dan")
-    ^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'append'
-```
-<!-- /output -->
-
-報錯在第 3 行，但寫錯的是第 2 行：`append()` 回傳 `None`，`names` 從那一行開始就變成 `None` 了。改成只寫 `names.append("cat")`。
-
-### ZeroDivisionError：除以 0
-
-<!-- verify: error ZeroDivisionError -->
-
-```python
-scores = []
-avg = sum(scores) / len(scores)
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    avg = sum(scores) / len(scores)
-          ~~~~~~~~~~~~^~~~~~~~~~~~~
-ZeroDivisionError: division by zero
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 分母是 0 |
-| **常見成因** | 算平均時資料是空的；`%` 和 `//` 的除數是 0 |
-| **改法** | 先檢查：`avg = sum(scores) / len(scores) if scores else 0` |
-
-### UnboundLocalError：區域變數還沒有值就被讀取
-
-<!-- verify: error UnboundLocalError -->
-
-```python
-count = 0
-
-def add():
-    count += 1
-
-add()
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 6, in <module>
-    add()
-    ~~~^^
-  File "main.py", line 4, in add
-    count += 1
-    ^^^^^
-UnboundLocalError: cannot access local variable 'count' where it is not associated with a value
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 函式裡**只要有對 `count` 賦值**（包括 `+=`），整個函式裡的 `count` 都被當成區域變數。`count += 1` 要先讀 `count`，但這個區域變數還沒有值 |
-| **常見成因** | 想在函式裡修改外面的變數 |
-| **改法** | 最好：當參數傳進來、`return` 新值；不得已才用 `global count`（巢狀函式用 `nonlocal`） |
-
-只讀不改就沒事：函式裡只有 `print(count)`，`count` 會去外面找，不會報錯（第 5 章細講作用域）。
-
-### RecursionError：遞迴太深
-
-<!-- verify: error RecursionError -->
-
-```python
-def fact(n):
-    return n * fact(n - 1)
-
-print(fact(5))
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 4, in <module>
-    print(fact(5))
-          ~~~~^^^
-  File "main.py", line 2, in fact
-    return n * fact(n - 1)
-               ~~~~^^^^^^^
-  File "main.py", line 2, in fact
-    return n * fact(n - 1)
-               ~~~~^^^^^^^
-  File "main.py", line 2, in fact
-    return n * fact(n - 1)
-               ~~~~^^^^^^^
-  [Previous line repeated 996 more times]
-RecursionError: maximum recursion depth exceeded
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 函式一直呼叫自己停不下來，超過 Python 的上限（預設大約 1000 層） |
-| **常見成因** | 沒寫終止條件（base case）；終止條件寫了但永遠碰不到（例如 `n == 0`，但 `n` 一次減 2 或從負數開始） |
-| **改法** | 補上 `if n <= 1: return 1`；真的需要很深的遞迴就改寫成迴圈 |
-
-### ModuleNotFoundError：找不到模組
-
-<!-- verify: error ModuleNotFoundError -->
-
-```python
-import reqeusts
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 1, in <module>
-    import reqeusts
-ModuleNotFoundError: No module named 'reqeusts'
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | `import` 的模組找不到 |
-| **常見成因** | 套件名稱打錯；套件沒裝；**裝在別的環境**（虛擬環境沒啟用、`pip` 和 `python` 不是同一個） |
-| **改法** | 確認名稱；用 `python -m pip install 套件` 確保裝到正在用的那個 Python |
-
-### FileNotFoundError：檔案不存在
-
-<!-- verify: error FileNotFoundError -->
-
-```python
-with open("data.txt") as f:
-    print(f.read())
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 1, in <module>
-    with open("data.txt") as f:
-         ~~~~^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: 'data.txt'
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 找不到這個檔案 |
-| **常見成因** | 相對路徑是相對於**執行程式時所在的資料夾**（current working directory），不是程式檔所在的資料夾；檔名打錯 |
-| **改法** | 用程式檔的位置組路徑：`Path(__file__).parent / "data.txt"`；或先 `path.exists()` 檢查、`try / except FileNotFoundError` 給預設值 |
-
-### RuntimeError：迭代 dict 時改變它的大小
-
-<!-- verify: error RuntimeError -->
-
-```python
-scores = {"amy": 50, "bob": 90, "cat": 40}
-for name in scores:
-    if scores[name] < 60:
-        del scores[name]
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    for name in scores:
-                ^^^^^^
-RuntimeError: dictionary changed size during iteration
-```
-<!-- /output -->
-
-| | |
-|---|---|
-| **白話** | 一邊用 `for` 走過 dict，一邊刪除（或新增）key，Python 直接報錯 |
-| **常見成因** | 在迴圈裡 `del d[k]`、`d.pop(k)`、`d[new_key] = ...` |
-| **改法** | 走過 key 的複本：`for name in list(scores):`；或用 dict comprehension 做一個新的：`{k: v for k, v in scores.items() if v >= 60}` |
-
-list 邊走邊刪**不會報錯**，但會默默跳過元素，更危險（第 2 章）。
-
-### 錯誤類型對照表
-
-| 錯誤類型 | 一句話 | 第一個要懷疑的地方 |
-|---|---|---|
-| `SyntaxError` | 不是合法的 Python，整個檔案沒有執行 | `^` 的位置和**上一行**：冒號、括號、逗號、`=` vs `==` |
-| `IndentationError` | 縮排不對 | 冒號後的區塊有沒有縮排、空白數是否一致 |
-| `NameError` | 名字不存在 | 打錯字、定義順序、作用域、`import` |
-| `TypeError` | 型別不能做這個運算 | 字串加數字、`None`（往回追）、內建函式名被蓋掉、參數個數、unhashable |
-| `ValueError` | 型別對但值不對 | `int()` 的字串內容、解包個數 |
-| `IndexError` | list 索引超出範圍 | 差一、空 list |
-| `KeyError` | dict 沒有這個 key | 打錯字、沒初始化、外部資料缺欄位 → `get` / `in` |
-| `AttributeError` | 沒有這個屬性或方法 | 是 `None` 嗎？型別搞錯了嗎？ |
-| `ZeroDivisionError` | 除以 0 | 空資料算平均 |
-| `UnboundLocalError` | 區域變數還沒有值就被讀取 | 函式裡有沒有對同名變數賦值 |
-| `RecursionError` | 遞迴太深 | 終止條件 |
-| `ModuleNotFoundError` | 找不到模組 | 名稱、有沒有裝、裝在哪個環境 |
-| `FileNotFoundError` | 找不到檔案 | 相對路徑相對於哪裡 |
-| `RuntimeError`（dictionary changed size） | 迭代 dict 時改了它的大小 | 迴圈裡的 `del` / 新增 → 走 `list(d)` |
-
----
-
-## 猜輸出練習
-
-先自己猜，寫下答案再打開。程式中途報錯時，答案要包含「報錯前印了什麼」和「是什麼錯」。
-
-**題 1.** 錯誤發生後，try 剩下的部分
+**題 3**（猜輸出）錯誤發生後，try 剩下的部分
 
 ```python
 try:
@@ -995,168 +228,23 @@ d
 
 </details>
 
-**題 2.** else 和 finally
+**題 4**（猜輸出）四個區塊都用上
 
 ```python
-try:
-    n = int("5")
-except ValueError:
-    print("bad")
-else:
-    print("good", n)
-finally:
-    print("end")
-```
-
-<details>
-<summary>答案</summary>
-
-<!-- output -->
-```text
-good 5
-end
-```
-<!-- /output -->
-
-沒有錯誤 → 跳過 `except`、執行 `else`，最後 `finally`。
-
-</details>
-
-**題 3.** 錯誤被接住後，訊息長什麼樣
-
-```python
-d = {"a": 1}
-try:
-    d["b"]
-except KeyError as e:
-    print("missing:", e)
-```
-
-<details>
-<summary>答案</summary>
-
-<!-- output -->
-```text
-missing: 'b'
-```
-<!-- /output -->
-
-`KeyError` 印出來的是 key 的 `repr`，所以字串 key 會帶引號 `'b'`。其他錯誤（例如 `ValueError`）印出來的就是訊息本身，不會加引號。
-
-</details>
-
-**題 4.** 有 SyntaxError 的檔案
-
-<!-- verify: error SyntaxError -->
-
-```python
-print("start")
-print("end"
-```
-
-<details>
-<summary>答案</summary>
-
-<!-- output -->
-```text
-  File "main.py", line 2
-    print("end"
-         ^
-SyntaxError: '(' was never closed
-```
-<!-- /output -->
-
-**`start` 沒有印出來。** Python 要先把整個檔案編譯成 bytecode 才開始執行，`SyntaxError` 在編譯階段就發生了，所以一行都不會跑。對比：`NameError`、`TypeError` 這些是**執行到那一行**才發生，前面的 `print` 會正常印出。
-
-</details>
-
-**題 5.** except 的順序
-
-```python
-try:
-    int("x")
-except Exception:
-    print("Exception")
-except ValueError:
-    print("ValueError")
-```
-
-<details>
-<summary>答案</summary>
-
-<!-- output -->
-```text
-Exception
-```
-<!-- /output -->
-
-由上往下找第一個符合的。`ValueError` 是 `Exception` 的子類別，第一個就符合了。
-
-</details>
-
-**題 6.** 錯誤從函式裡往外傳
-
-```python
-def inner():
-    raise KeyError("x")
-
-def outer():
-    print("outer start")
-    inner()
-    print("outer end")
-
-try:
-    outer()
-except KeyError:
-    print("caught")
-```
-
-<details>
-<summary>答案</summary>
-
-<!-- output -->
-```text
-outer start
-caught
-```
-<!-- /output -->
-
-`inner` 丟出錯誤後，`outer` 沒有接，錯誤繼續往外傳到最外層的 `try`。`outer end` 不會印出。
-
-</details>
-
-**題 7.** 用父類別接
-
-```python
-try:
-    [1, 2][5]
-except LookupError as e:
-    print(type(e).__name__)
-```
-
-<details>
-<summary>答案</summary>
-
-<!-- output -->
-```text
-IndexError
-```
-<!-- /output -->
-
-`IndexError` 和 `KeyError` 都是 `LookupError` 的子類別，用父類別可以一起接。`type(e).__name__` 是**實際的**錯誤類型，不是 `except` 寫的那個。
-
-</details>
-
-**題 8.** try 裡的 return 和 finally
-
-```python
-def f():
+def parse(text):
     try:
-        return "try"
+        n = int(text)
+    except ValueError:
+        print("not a number")
+        return None
+    else:
+        print("ok")
+        return n
     finally:
-        print("finally")
+        print("done")
 
-print(f())
+print(parse("12"))
+print(parse("ab"))
 ```
 
 <details>
@@ -1164,16 +252,25 @@ print(f())
 
 <!-- output -->
 ```text
-finally
-try
+ok
+done
+12
+not a number
+done
+None
 ```
 <!-- /output -->
 
-`return "try"` 先準備好回傳值，但離開函式前一定要跑 `finally`，所以 `finally` 先印，`print(f())` 才印出回傳值。
+`return` 之前，`finally` 會先跑完，所以 `done` 印在回傳值前面。
+
+```text
+parse("12")：try ✅ → else（印 ok，準備回傳 12）→ finally（印 done）→ 回傳 12
+parse("ab")：try ❌ ValueError → except（印 not a number，準備回傳 None）→ finally（印 done）→ 回傳 None
+```
 
 </details>
 
-**題 9.** 沒被接住的錯誤，finally 還會跑嗎
+**題 5**（猜輸出）沒被接住的錯誤，finally 還會跑嗎
 
 <!-- verify: error ZeroDivisionError -->
 
@@ -1202,7 +299,7 @@ ZeroDivisionError: division by zero
 
 </details>
 
-**題 10.** finally 裡也有 return
+**題 6**（猜輸出）finally 裡也有 return
 
 ```python
 def f():
@@ -1227,7 +324,7 @@ print(f())
 
 </details>
 
-**題 11.** else 裡的錯誤
+**題 7**（猜輸出）else 裡的錯誤
 
 <!-- verify: error ZeroDivisionError -->
 
@@ -1257,7 +354,7 @@ ZeroDivisionError: division by zero
 
 </details>
 
-**題 12.** 迴圈裡的 continue 和 finally
+**題 8**（猜輸出）迴圈裡的 continue 和 finally
 
 ```python
 for s in ["1", "x"]:
@@ -1288,276 +385,123 @@ checked x
 
 </details>
 
-**題 13.** `except ... or ...` 的陷阱
-
-<!-- verify: error TypeError -->
-
-```python
-try:
-    "a" + 1
-except ValueError or TypeError:
-    print("caught")
-```
+**口答**：try、except、else、finally 的執行順序是什麼？
 
 <details>
-<summary>答案</summary>
+<summary>20 秒口答與追問</summary>
 
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    "a" + 1
-    ~~~~^~~
-TypeError: can only concatenate str (not "int") to str
-```
-<!-- /output -->
-
-`ValueError or TypeError` 會先被計算：`or` 回傳第一個真值，也就是 `ValueError`（第 4 章）。所以這行等於 `except ValueError:`，`TypeError` 沒被接住。要接多種錯誤，寫成 tuple：`except (ValueError, TypeError):`。
+try 先執行，發生符合的錯誤就跳到 except，沒有錯誤就執行 else，finally 則一定會執行。所以 try 裡就算已經 return，離開函式前還是會先跑 finally。finally 通常用來關檔案或連線，不過這種情況更常直接用 with。
 
 </details>
 
 ---
 
-## A 和 B 哪個會報錯
+## 6.4 except 的比對順序與 bare except【常考】
 
-每題只有一個會報錯。先說出：**哪個報錯、是哪一種錯、另一個印出什麼**，再打開答案。
+<details>
+<summary>觀念說明</summary>
 
-**題 1.** 字串和數字
+多個 `except` 時，Python **由上往下找第一個符合的**，後面的就不看了。子類別也算符合，所以**具體的錯誤要寫在前面**，`Exception` 這種大範圍的放最後（題 9）。一次接多種錯誤，用 **tuple**：`except (KeyError, IndexError) as e:`（寫成 `or` 是錯的，見題 13）；或用它們共同的父類別接（題 11）。
 
-A
+**不要寫 bare except**（`except:` 什麼都不寫）或 `except Exception: pass`：它會把**所有**錯誤都吞掉，包括你自己的 bug，程式安靜地回傳錯的結果（題 14）。只接你**預期會發生**的錯誤。
 
-<!-- verify: error TypeError -->
+另外 bare except 也會接住 `KeyboardInterrupt`（按 Ctrl+C）和 `SystemExit`，讓程式連停都停不下來。`except Exception` 不會接這兩個（它們直接繼承 `BaseException`），但一樣會吞掉 bug，所以也要少用。
 
-```python
-age = 18
-print("age: " + age)
+```text
+BaseException
+ ├── KeyboardInterrupt        ← bare except 也會接到這些
+ ├── SystemExit
+ └── Exception                ← except Exception 只到這裡
+      ├── ValueError
+      ├── TypeError
+      ├── LookupError
+      │    ├── IndexError
+      │    └── KeyError
+      ├── ArithmeticError
+      │    └── ZeroDivisionError
+      ├── NameError
+      │    └── UnboundLocalError
+      ├── AttributeError
+      ├── OSError
+      │    └── FileNotFoundError
+      ├── ImportError
+      │    └── ModuleNotFoundError
+      └── RuntimeError
+           └── RecursionError
 ```
 
-B
+</details>
+
+**題 9**（猜輸出）except 的順序
 
 ```python
-age = 18
-print(f"age: {age}")
+try:
+    int("x")
+except Exception:
+    print("Exception")
+except ValueError:
+    print("ValueError")
 ```
 
 <details>
 <summary>答案</summary>
 
-**A 報錯，`TypeError`**：字串不能直接 `+` 數字。B 的 f-string 會自動把 `age` 轉成字串。
-
-A 的輸出：
-
 <!-- output -->
 ```text
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    print("age: " + age)
-          ~~~~~~~~^~~~~
-TypeError: can only concatenate str (not "int") to str
+Exception
 ```
 <!-- /output -->
 
-B 的輸出：
-
-<!-- output -->
-```text
-age: 18
-```
-<!-- /output -->
+由上往下找第一個符合的。`ValueError` 是 `Exception` 的子類別，被第一個 `except` 接走了，第二個永遠不會執行。
 
 </details>
 
-**題 2.** 中括號 vs get
-
-A
-
-<!-- verify: error KeyError -->
+**題 10**（猜輸出）錯誤被接住後，訊息長什麼樣
 
 ```python
-user = {"name": "Amy"}
-print(user["age"])
-```
-
-B
-
-```python
-user = {"name": "Amy"}
-print(user.get("age"))
+d = {"a": 1}
+try:
+    d["b"]
+except KeyError as e:
+    print("missing:", e)
 ```
 
 <details>
 <summary>答案</summary>
 
-**A 報錯，`KeyError`**：`[]` 找不到 key 會報錯；`get` 找不到回傳 `None`（或你給的預設值）。
-
-A 的輸出：
-
 <!-- output -->
 ```text
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    print(user["age"])
-          ~~~~^^^^^^^
-KeyError: 'age'
+missing: 'b'
 ```
 <!-- /output -->
 
-B 的輸出：
-
-<!-- output -->
-```text
-None
-```
-<!-- /output -->
+`KeyError` 印出來的是 key 的 `repr`，所以字串 key 會帶引號 `'b'`。其他錯誤（例如 `ValueError`）印出來的就是訊息本身，不會加引號。
 
 </details>
 
-**題 3.** 索引 vs 切片
-
-A
-
-<!-- verify: error IndexError -->
+**題 11**（猜輸出）用父類別接
 
 ```python
-nums = [1, 2, 3]
-print(nums[3])
-```
-
-B
-
-```python
-nums = [1, 2, 3]
-print(nums[1:5])
+try:
+    [1, 2][5]
+except LookupError as e:
+    print(type(e).__name__)
 ```
 
 <details>
 <summary>答案</summary>
 
-**A 報錯，`IndexError`**：取單一元素超出範圍會報錯；切片超出範圍只會回傳有的部分。
-
-A 的輸出：
-
 <!-- output -->
 ```text
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    print(nums[3])
-          ~~~~^^^
-IndexError: list index out of range
+IndexError
 ```
 <!-- /output -->
 
-B 的輸出：
-
-<!-- output -->
-```text
-[2, 3]
-```
-<!-- /output -->
+`IndexError` 和 `KeyError` 都是 `LookupError` 的子類別，用父類別可以一起接。`type(e).__name__` 是**實際的**錯誤類型，不是 `except` 寫的那個。
 
 </details>
 
-**題 4.** 字串轉數字
-
-A
-
-```python
-print(int("12"))
-```
-
-B
-
-<!-- verify: error ValueError -->
-
-```python
-print(int("1.5"))
-```
-
-<details>
-<summary>答案</summary>
-
-**B 報錯，`ValueError`**：`int()` 只接受整數格式的字串。`"1.5"` 要先 `float("1.5")`，再看要不要 `int()`。
-
-A 的輸出：
-
-<!-- output -->
-```text
-12
-```
-<!-- /output -->
-
-B 的輸出：
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 1, in <module>
-    print(int("1.5"))
-          ~~~^^^^^^^
-ValueError: invalid literal for int() with base 10: '1.5'
-```
-<!-- /output -->
-
-</details>
-
-**題 5.** 讀外面的變數 vs 改外面的變數
-
-A
-
-```python
-count = 0
-
-def show():
-    print(count)
-
-show()
-```
-
-B
-
-<!-- verify: error UnboundLocalError -->
-
-```python
-count = 0
-
-def add():
-    count += 1
-    print(count)
-
-add()
-```
-
-<details>
-<summary>答案</summary>
-
-**B 報錯，`UnboundLocalError`**：函式裡對 `count` 賦值，`count` 就變成區域變數，`+=` 要先讀它卻還沒有值。A 只讀不改，會去外面找到 `count = 0`。
-
-A 的輸出：
-
-<!-- output -->
-```text
-0
-```
-<!-- /output -->
-
-B 的輸出：
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 7, in <module>
-    add()
-    ~~~^^
-  File "main.py", line 4, in add
-    count += 1
-    ^^^^^
-UnboundLocalError: cannot access local variable 'count' where it is not associated with a value
-```
-<!-- /output -->
-
-</details>
-
-**題 6.** 用哪一種錯誤接
+**題 12**（A 和 B 哪個會報錯）用哪一種錯誤接
 
 A
 
@@ -1606,38 +550,72 @@ IndexError: list index out of range
 
 </details>
 
-**題 7.** 迴圈裡刪 dict 的 key
+**題 13**（猜輸出）`except ... or ...` 的陷阱
 
-A
-
-```python
-d = {"a": 1, "b": 2}
-for k in list(d):
-    del d[k]
-print(d)
-```
-
-B
-
-<!-- verify: error RuntimeError -->
+<!-- verify: error TypeError -->
 
 ```python
-d = {"a": 1, "b": 2}
-for k in d:
-    del d[k]
-print(d)
+try:
+    "a" + 1
+except ValueError or TypeError:
+    print("caught")
 ```
 
 <details>
 <summary>答案</summary>
 
-**B 報錯，`RuntimeError`**：迭代 dict 時改變它的大小。A 走的是 `list(d)` 這份 key 的複本，刪原本的 dict 沒有影響。
+<!-- output -->
+```text
+Traceback (most recent call last):
+  File "main.py", line 2, in <module>
+    "a" + 1
+    ~~~~^~~
+TypeError: can only concatenate str (not "int") to str
+```
+<!-- /output -->
+
+`ValueError or TypeError` 會先被計算：`or` 回傳第一個真值，也就是 `ValueError`（第 4 章）。所以這行等於 `except ValueError:`，`TypeError` 沒被接住。要接多種錯誤，寫成 tuple：`except (ValueError, TypeError):`。
+
+</details>
+
+**題 14**（A 和 B 哪個會報錯）bare except 吞掉打錯字
+
+A
+
+```python
+def get_name(user):
+    try:
+        return user["name"].uper()
+    except:
+        return "unknown"
+
+print(get_name({"name": "amy"}))
+```
+
+B
+
+<!-- verify: error AttributeError -->
+
+```python
+def get_name(user):
+    try:
+        return user["name"].uper()
+    except KeyError:
+        return "unknown"
+
+print(get_name({"name": "amy"}))
+```
+
+<details>
+<summary>答案</summary>
+
+**B 報錯，`AttributeError`**：`.uper()` 打錯字了。本來只想處理「沒有 `name` 這個 key」，A 的 bare except 卻連這個 `AttributeError` 也吞掉，程式沒壞，但**結果是錯的，而且找不到原因**。B 只接預期的 `KeyError`，打錯字直接報錯，一眼就看到。
 
 A 的輸出：
 
 <!-- output -->
 ```text
-{}
+unknown
 ```
 <!-- /output -->
 
@@ -1646,22 +624,351 @@ B 的輸出：
 <!-- output -->
 ```text
 Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    for k in d:
-             ^
-RuntimeError: dictionary changed size during iteration
+  File "main.py", line 7, in <module>
+    print(get_name({"name": "amy"}))
+          ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "main.py", line 3, in get_name
+    return user["name"].uper()
+           ^^^^^^^^^^^^^^^^^
+AttributeError: 'str' object has no attribute 'uper'. Did you mean: 'upper'?
 ```
 <!-- /output -->
 
 </details>
 
+**口答**：有好幾個 except 時怎麼比對？為什麼不要寫什麼都接的 except？
+
+<details>
+<summary>20 秒口答與追問</summary>
+
+except 是由上往下找第一個符合的，子類別也算，所以具體的錯誤要寫前面，Exception 放最後。我也不會寫什麼都不加的 except，因為它連打錯字這種 bug 都會吞掉，連 Ctrl C 都接住。只接自己預期會發生的錯誤。
+
+- 追問：那什麼時候可以接比較大範圍的錯誤？→ 程式的最外層，例如 API server 處理每個 request 的地方：記錄完整的錯誤（`logging.exception`）後回傳 500，或記錄後用 `raise` 再丟出去，不要默默吞掉。
+
+</details>
+
 ---
 
-## Debug 練習
+## 6.5 raise 與 raise from【常考】
+
+<details>
+<summary>觀念說明</summary>
+
+參數不合法時，與其讓程式帶著錯的值繼續跑、在很遠的地方才出事，不如**一開始就主動 `raise`**，訊息寫清楚：
+
+<!-- verify: error ValueError -->
+
+```python
+def set_age(age):
+    if age < 0:
+        raise ValueError(f"age must be >= 0, got {age}")
+    return age
+
+set_age(-1)
+```
+
+<!-- output -->
+```text
+Traceback (most recent call last):
+  File "main.py", line 6, in <module>
+    set_age(-1)
+    ~~~~~~~^^^^
+  File "main.py", line 3, in set_age
+    raise ValueError(f"age must be >= 0, got {age}")
+ValueError: age must be >= 0, got -1
+```
+<!-- /output -->
+
+呼叫端可以用 `except ValueError as e` 接住，`e` 印出來就是那段訊息：
+
+```python
+def set_age(age):
+    if age < 0:
+        raise ValueError(f"age must be >= 0, got {age}")
+    return age
+
+try:
+    set_age(-1)
+except ValueError as e:
+    print("error:", e)
+```
+
+<!-- output -->
+```text
+error: age must be >= 0, got -1
+```
+<!-- /output -->
+
+沒被接住的錯誤會一層一層往外傳，直到遇到符合的 `except`（題 15）。
+
+在 `except` 裡只寫 `raise`（不加東西）是**把同一個錯誤再丟出去**，常用在「記一下 log，但不打算處理」：
+
+<!-- verify: error ZeroDivisionError -->
+
+```python
+try:
+    1 / 0
+except ZeroDivisionError:
+    print("log: division failed")
+    raise
+```
+
+<!-- output -->
+```text
+log: division failed
+Traceback (most recent call last):
+  File "main.py", line 2, in <module>
+    1 / 0
+    ~~^~~
+ZeroDivisionError: division by zero
+```
+<!-- /output -->
+
+把低層的錯誤轉成更有意義的錯誤時，用 `raise 新錯誤 from 原錯誤`，traceback 會把兩個都印出來，不會弄丟真正的原因。這裡順便示範自訂錯誤類型：繼承 `Exception` 就好。
+
+<!-- verify: error ConfigError -->
+
+```python
+class ConfigError(Exception):
+    pass
+
+def parse_port(text):
+    try:
+        return int(text)
+    except ValueError as e:
+        raise ConfigError(f"port must be a number, got {text!r}") from e
+
+parse_port("80a")
+```
+
+<!-- output -->
+```text
+Traceback (most recent call last):
+  File "main.py", line 6, in parse_port
+    return int(text)
+ValueError: invalid literal for int() with base 10: '80a'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "main.py", line 10, in <module>
+    parse_port("80a")
+    ~~~~~~~~~~^^^^^^^
+  File "main.py", line 8, in parse_port
+    raise ConfigError(f"port must be a number, got {text!r}") from e
+ConfigError: port must be a number, got '80a'
+```
+<!-- /output -->
+
+中間那句 *The above exception was the direct cause of the following exception* 就是 `from` 造成的：上面是原因（`int()` 的 `ValueError`），下面是你丟出的新錯誤。呼叫端只要 `except ConfigError` 就能處理所有設定錯誤，不用知道底層是哪個函式失敗。
+
+</details>
+
+**題 15**（猜輸出）錯誤從函式裡往外傳
+
+```python
+def inner():
+    raise KeyError("x")
+
+def outer():
+    print("outer start")
+    inner()
+    print("outer end")
+
+try:
+    outer()
+except KeyError:
+    print("caught")
+```
+
+<details>
+<summary>答案</summary>
+
+<!-- output -->
+```text
+outer start
+caught
+```
+<!-- /output -->
+
+`inner` 丟出錯誤後，`outer` 沒有接，錯誤繼續往外傳到最外層的 `try`。`outer end` 不會印出。
+
+</details>
+
+**口答**：什麼時候要自己 raise？raise from 是做什麼的？
+
+<details>
+<summary>20 秒口答與追問</summary>
+
+參數不合法、程式不該繼續的時候，我會主動 raise 並寫清楚收到的值，讓錯誤在源頭就被發現，不會帶著錯的值跑到很遠才出事。raise from 是把低層的錯誤轉成比較有意義的錯誤，同時保留原本的錯誤當作原因，traceback 會兩個都印，原因不會弄丟。
+
+- 追問：要 raise 哪一種錯誤？→ 選最貼近的內建錯誤：值不對用 `ValueError`、型別不對用 `TypeError`；需要讓呼叫端分辨時，可以自訂 `class ConfigError(Exception)`。
+- 追問：不加 `from` 會怎樣？→ 在 `except` 裡丟新錯誤，Python 也會印出兩個錯誤，但中間那句會變成 *During handling of the above exception, another exception occurred*，看起來像是處理錯誤時又出錯了；`from` 明確表達「這是原因」。
+
+</details>
+
+---
+
+## 6.6 常見錯誤類型【必考】
+
+<details>
+<summary>觀念說明</summary>
+
+每種錯誤的典型訊息和第一個要懷疑的地方，整理在[小抄第 6 節](cheatsheet.md#6-常見錯誤對照表)。大部分在本章的題目或別章都有完整的例子：
+
+| 錯誤類型 | 在哪裡練 |
+|---|---|
+| `SyntaxError` | 題 16（括號沒關）、題 24（少逗號）；少冒號見下面 |
+| `IndentationError` | 下面 |
+| `NameError` | 題 23（變數在函式裡定義、在外面用）；`del` 之後再用（第 1 章） |
+| `TypeError` | 字串加數字：題 17、20；`None` 取索引：題 2、25；不能呼叫：題 31；少傳參數：題 22；unhashable：題 30；不同型別比大小：題 33、34 |
+| `ValueError` | `int()` 轉不了：題 21；解包的個數不合：題 1（第 2 章） |
+| `IndexError` | 題 19；切片不會報錯（第 2 章） |
+| `KeyError` | 題 10、18；`get`、`in`（第 3 章） |
+| `AttributeError` | `None` 沒有這個方法：題 26、27。另一個常見成因是用了別的語言的方法名，例如 list 沒有 `push`（那是 JavaScript），要用 `append` |
+| `ZeroDivisionError` | 題 5、7。最常見的是空資料算平均，先檢查：`avg = sum(scores) / len(scores) if scores else 0` |
+| `UnboundLocalError` | 題 28（第 5 章） |
+| `RecursionError` | 題 32 |
+| `ModuleNotFoundError`、`FileNotFoundError` | 下面 |
+| `RuntimeError`（dictionary changed size） | 題 29 |
+
+**SyntaxError（少冒號）**
+
+<!-- verify: error SyntaxError -->
+
+```python
+print("start")
+if True
+    print("end")
+```
+
+<!-- output -->
+```text
+  File "main.py", line 2
+    if True
+           ^
+SyntaxError: expected ':'
+```
+<!-- /output -->
+
+- **白話**：這段不是合法的 Python，**整個檔案一行都不會執行**（題 16）。
+- **常見成因**：少了冒號；括號、引號沒關；dict 或 list 少了逗號；`if` 裡用 `=` 而不是 `==`。
+- **改法**：看 `^` 指的位置**和它的上一行**；新版 Python 的訊息常直接告訴你答案（例如 `Maybe you meant '=='`、`Perhaps you forgot a comma?`）。
+
+**IndentationError：縮排錯誤**
+
+<!-- verify: error IndentationError -->
+
+```python
+def greet():
+print("hi")
+```
+
+<!-- output -->
+```text
+  File "main.py", line 2
+    print("hi")
+    ^^^^^
+IndentationError: expected an indented block after function definition on line 1
+```
+<!-- /output -->
+
+- **白話**：縮排不對。`def`、`if`、`for` 後面的區塊一定要縮排。`IndentationError` 是 `SyntaxError` 的子類別，所以它也是「整個檔案都不會執行」。
+- **常見成因**：冒號後面的區塊忘了縮排；同一個區塊縮排的空格數不一樣；混用 tab 和空白。
+- **改法**：統一用 4 個空白；讓編輯器把 tab 轉成空白。
+
+**ModuleNotFoundError：找不到模組**
+
+<!-- verify: error ModuleNotFoundError -->
+
+```python
+import reqeusts
+```
+
+<!-- output -->
+```text
+Traceback (most recent call last):
+  File "main.py", line 1, in <module>
+    import reqeusts
+ModuleNotFoundError: No module named 'reqeusts'
+```
+<!-- /output -->
+
+- **白話**：`import` 的模組找不到。
+- **常見成因**：套件名稱打錯；套件沒裝；**裝在別的環境**（虛擬環境沒啟用、`pip` 和 `python` 不是同一個）。
+- **改法**：確認名稱；用 `python -m pip install 套件` 確保裝到正在用的那個 Python。
+
+**FileNotFoundError：檔案不存在**
+
+<!-- verify: error FileNotFoundError -->
+
+```python
+with open("data.txt") as f:
+    print(f.read())
+```
+
+<!-- output -->
+```text
+Traceback (most recent call last):
+  File "main.py", line 1, in <module>
+    with open("data.txt") as f:
+         ~~~~^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'data.txt'
+```
+<!-- /output -->
+
+- **白話**：找不到這個檔案。
+- **常見成因**：相對路徑是相對於**執行程式時所在的資料夾**（current working directory），不是程式檔所在的資料夾；檔名打錯。
+- **改法**：用程式檔的位置組路徑：`Path(__file__).parent / "data.txt"`；或先 `path.exists()` 檢查、`try / except FileNotFoundError` 給預設值。
+
+</details>
+
+**題 16**（猜輸出）有 SyntaxError 的檔案
+
+<!-- verify: error SyntaxError -->
+
+```python
+print("start")
+print("end"
+```
+
+<details>
+<summary>答案</summary>
+
+<!-- output -->
+```text
+  File "main.py", line 2
+    print("end"
+         ^
+SyntaxError: '(' was never closed
+```
+<!-- /output -->
+
+**`start` 沒有印出來。** Python 要先把整個檔案編譯成 bytecode 才開始執行，`SyntaxError` 在編譯階段就發生了，所以一行都不會跑（注意沒有 `Traceback` 那行）。對比：`NameError`、`TypeError` 這些是**執行到那一行**才發生，前面的 `print` 會正常印出。括號沒關時，訊息會指回**開括號**的位置。
+
+</details>
+
+**口答**：常見的錯誤類型有哪些？你怎麼分？
+
+<details>
+<summary>20 秒口答與追問</summary>
+
+常見的錯誤我會先分大類。TypeError 是型別不能做這個運算，像字串加數字；ValueError 是型別對但值不對，像 int 轉 3.5；KeyError 和 IndexError 是找不到 key 或索引超出範圍。認出類型，就知道先懷疑哪裡。
+
+</details>
+
+---
+
+## 6.7 Debug 練習【必考】
+
+<details>
+<summary>觀念說明</summary>
 
 每題給程式和真實的錯誤訊息。照四步驟回答：**什麼錯 → 哪一行 → 真正原因 → 怎麼改（至少兩種）**，講完再打開答案。
 
-**Debug 1.** 印出總額
+</details>
+
+**題 17**（Debug）印出總額
 
 <!-- verify: error TypeError -->
 
@@ -1721,7 +1028,7 @@ Total: 350
 
 </details>
 
-**Debug 2.** 計算每個字出現幾次
+**題 18**（Debug）計算每個字出現幾次
 
 <!-- verify: error KeyError -->
 
@@ -1767,7 +1074,7 @@ print(counts)
 ```
 <!-- /output -->
 
-改法二：`Counter`（計數專用，最簡潔；`defaultdict(int)` 也可以）
+改法二：`Counter`（計數專用，最簡潔；`defaultdict(int)` 也可以，第 3 章）
 
 ```python
 from collections import Counter
@@ -1785,7 +1092,7 @@ print(dict(counts))
 
 </details>
 
-**Debug 3.** 相鄰兩個數相加
+**題 19**（Debug）相鄰兩個數相加
 
 <!-- verify: error IndexError -->
 
@@ -1845,9 +1152,72 @@ for a, b in zip(nums, nums[1:]):
 ```
 <!-- /output -->
 
+Python 3.10 起還有更直接的 `itertools.pairwise(nums)`。原則：能用 `for x in nums`、`zip`、`enumerate` 就不要自己算索引。
+
 </details>
 
-**Debug 4.** 加總價格
+**題 20**（Debug）加總從 CSV 讀進來的價格
+
+<!-- verify: error TypeError -->
+
+```python
+prices = ["120", "80", "45"]
+total = 0
+for p in prices:
+    total += p
+print(total)
+```
+
+<!-- output -->
+```text
+Traceback (most recent call last):
+  File "main.py", line 4, in <module>
+    total += p
+TypeError: unsupported operand type(s) for +=: 'int' and 'str'
+```
+<!-- /output -->
+
+<details>
+<summary>答案</summary>
+
+1. **什麼錯**：`TypeError`，`int` 和 `str` 不能用 `+=` 相加。訊息裡的 `'int' and 'str'` 說出是哪兩個型別撞在一起。
+2. **哪一行**：第 4 行，`total += p`。
+3. **真正原因**：從檔案讀進來的資料都是字串，`p` 是 `"120"` 不是 `120`。外部資料（檔案、API、使用者的 `input()`）讀進來通常是字串。
+4. **怎麼改**：
+
+改法一：相加前轉型
+
+```python
+prices = ["120", "80", "45"]
+total = 0
+for p in prices:
+    total += int(p)
+print(total)
+```
+
+<!-- output -->
+```text
+245
+```
+<!-- /output -->
+
+改法二：一次轉型再用 `sum`
+
+```python
+prices = ["120", "80", "45"]
+total = sum(int(p) for p in prices)
+print(total)
+```
+
+<!-- output -->
+```text
+245
+```
+<!-- /output -->
+
+</details>
+
+**題 21**（Debug）價格裡有小數
 
 <!-- verify: error ValueError -->
 
@@ -1917,7 +1287,7 @@ skip: abc
 
 </details>
 
-**Debug 5.** 打招呼
+**題 22**（Debug）打招呼
 
 <!-- verify: error TypeError -->
 
@@ -1943,7 +1313,7 @@ TypeError: greet() missing 1 required positional argument: 'greeting'
 
 1. **什麼錯**：`TypeError`，`greet()` 少了一個必要參數 `greeting`。
 2. **哪一行**：第 4 行，呼叫 `greet("Amy")`。
-3. **真正原因**：函式定義兩個參數，呼叫只給一個。
+3. **真正原因**：函式定義兩個參數，呼叫只給一個。常見的情況是函式加了新參數但呼叫端沒改，或 class 的方法忘了寫 `self`。
 4. **怎麼改**：
 
 改法一：呼叫時補上參數
@@ -1978,7 +1348,7 @@ Hi, Amy!
 
 </details>
 
-**Debug 6.** 讀取資料後印出來
+**題 23**（Debug）讀取資料後印出來
 
 <!-- verify: error NameError -->
 
@@ -2006,7 +1376,7 @@ NameError: name 'data' is not defined
 
 1. **什麼錯**：`NameError`，`data` 不存在。
 2. **哪一行**：第 6 行，`print(n, data)`。
-3. **真正原因**：`data` 是 `load()` 裡的區域變數，函式結束就消失了，外面看不到。
+3. **真正原因**：`data` 是 `load()` 裡的區域變數，函式結束就消失了，外面看不到。`NameError` 其他常見的成因：打錯字（訊息會附上 `Did you mean: ...?` 的建議）、定義之前就用、忘了 `import`。
 4. **怎麼改**：
 
 改法一：把需要的東西 `return` 出來
@@ -2045,7 +1415,7 @@ print(n, data)
 
 </details>
 
-**Debug 7.** 模型設定
+**題 24**（Debug）模型設定
 
 <!-- verify: error SyntaxError -->
 
@@ -2113,7 +1483,7 @@ print(config)
 
 </details>
 
-**Debug 8.** 取最小值
+**題 25**（Debug）取最小值
 
 <!-- verify: error TypeError -->
 
@@ -2140,7 +1510,7 @@ TypeError: 'NoneType' object is not subscriptable
 
 1. **什麼錯**：`TypeError`，對 `None` 取索引。
 2. **哪一行**：第 5 行，`result[0]`。
-3. **真正原因**：第 2 行附近：`get_sorted` **沒有 `return`**，沒寫 `return` 的函式回傳 `None`，所以 `result` 是 `None`。（報錯行 ≠ 寫錯行）
+3. **真正原因**：第 2 行附近：`get_sorted` **沒有 `return`**，沒寫 `return` 的函式回傳 `None`（第 5 章），所以 `result` 是 `None`。（報錯行 ≠ 寫錯行）
 4. **怎麼改**：
 
 改法一：補上 `return`
@@ -2178,7 +1548,90 @@ print(result[0])
 
 </details>
 
-**Debug 9.** 加入名單
+**題 26**（Debug）找不到使用者
+
+<!-- verify: error AttributeError -->
+
+```python
+def find_user(users, name):
+    for u in users:
+        if u["name"] == name:
+            return u
+
+users = [{"name": "amy", "email": "amy@x.com"}]
+user = find_user(users, "bob")
+print(user.get("email"))
+```
+
+<!-- output -->
+```text
+Traceback (most recent call last):
+  File "main.py", line 8, in <module>
+    print(user.get("email"))
+          ^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get'
+```
+<!-- /output -->
+
+<details>
+<summary>答案</summary>
+
+1. **什麼錯**：`AttributeError`，`None` 沒有 `get` 方法，代表 `user` 是 `None`。
+2. **哪一行**：第 8 行。
+3. **真正原因**：`find_user` 找不到時，迴圈跑完就結束了，函式沒有寫最後的 `return`，自動回傳 `None`；呼叫端也沒有處理「找不到」的情況。（報錯行 ≠ 寫錯行）
+4. **怎麼改**：
+
+改法一：把 `return None` 寫出來（讓讀程式的人知道這是刻意的），呼叫端先檢查 `None`
+
+```python
+def find_user(users, name):
+    for u in users:
+        if u["name"] == name:
+            return u
+    return None
+
+users = [{"name": "amy", "email": "amy@x.com"}]
+user = find_user(users, "bob")
+if user is None:
+    print("user not found")
+else:
+    print(user.get("email"))
+```
+
+<!-- output -->
+```text
+user not found
+```
+<!-- /output -->
+
+改法二：找不到就丟出清楚的例外，由呼叫端決定怎麼處理
+
+```python
+def find_user(users, name):
+    for u in users:
+        if u["name"] == name:
+            return u
+    raise LookupError(f"user {name!r} not found")
+
+users = [{"name": "amy", "email": "amy@x.com"}]
+try:
+    user = find_user(users, "bob")
+    print(user["email"])
+except LookupError as e:
+    print("error:", e)
+```
+
+<!-- output -->
+```text
+error: user 'bob' not found
+```
+<!-- /output -->
+
+兩種設計的取捨：回傳 `None` 要靠呼叫端記得檢查（型別提示寫成 `-> dict | None`，mypy、pyright 這類型別檢查工具會提醒呼叫端先檢查）；丟例外則是忘了處理會立刻爆出來。
+
+</details>
+
+**題 27**（Debug）加入名單
 
 <!-- verify: error AttributeError -->
 
@@ -2239,7 +1692,7 @@ print(names)
 
 </details>
 
-**Debug 10.** 計數器
+**題 28**（Debug）計數器
 
 <!-- verify: error UnboundLocalError -->
 
@@ -2271,7 +1724,7 @@ UnboundLocalError: cannot access local variable 'total' where it is not associat
 
 1. **什麼錯**：`UnboundLocalError`，區域變數 `total` 還沒有值就被讀取。
 2. **哪一行**：第 4 行，等號右邊的 `total`。
-3. **真正原因**：同一行的「賦值」讓 `total` 在整個函式裡都變成區域變數，右邊要讀的也是這個還沒有值的區域變數，而不是外面的 `total`。
+3. **真正原因**：同一行的「賦值」讓 `total` 在整個函式裡都變成區域變數，右邊要讀的也是這個還沒有值的區域變數，而不是外面的 `total`（作用域規則見第 5 章）。
 4. **怎麼改**：
 
 改法一：當參數傳進去，`return` 新值（推薦：函式不偷改外面的東西）
@@ -2313,7 +1766,7 @@ print(total)
 
 </details>
 
-**Debug 11.** 刪掉不及格的人
+**題 29**（Debug）刪掉不及格的人
 
 <!-- verify: error RuntimeError -->
 
@@ -2373,9 +1826,11 @@ print(scores)
 ```
 <!-- /output -->
 
+list 邊走邊刪**不會報錯**，但會默默跳過元素，更危險（第 2 章）。
+
 </details>
 
-**Debug 12.** 去除重複的座標
+**題 30**（Debug）去除重複的座標
 
 <!-- verify: error TypeError -->
 
@@ -2399,7 +1854,7 @@ TypeError: unhashable type: 'list'
 
 1. **什麼錯**：`TypeError: unhashable type: 'list'`。
 2. **哪一行**：第 2 行，`set(points)`。
-3. **真正原因**：set 的元素必須能算 hash（不可變），但每個座標是 list。
+3. **真正原因**：set 的元素必須能算 hash（不可變），但每個座標是 list（第 3 章）。
 4. **怎麼改**：
 
 改法一：把每個 list 轉成 tuple
@@ -2435,7 +1890,7 @@ print(unique)
 
 </details>
 
-**Debug 13.** 算平均
+**題 31**（Debug）算平均
 
 <!-- verify: error TypeError -->
 
@@ -2508,9 +1963,11 @@ print(avg)
 ```
 <!-- /output -->
 
+在 Jupyter 或 REPL 裡已經蓋掉的話，`del sum` 刪掉自己的變數，名字照 LEGB 往外找，就會重新找到內建的 `sum`（第 5 章）。預防：不要用內建函式的名字當變數（`list`、`dict`、`str`、`max`、`id`、`input` 都常被蓋掉），linter（例如 ruff 的 A 規則）可以抓出來。
+
 </details>
 
-**Debug 14.** Fibonacci
+**題 32**（Debug）Fibonacci
 
 <!-- verify: error RecursionError -->
 
@@ -2546,9 +2003,9 @@ RecursionError: maximum recursion depth exceeded
 <details>
 <summary>答案</summary>
 
-1. **什麼錯**：`RecursionError`，遞迴超過最大深度。
+1. **什麼錯**：`RecursionError`，函式一直呼叫自己停不下來，超過 Python 的上限（預設大約 1000 層）。
 2. **哪一行**：第 4 行一直重複（traceback 只印幾次，其他用 `Previous line repeated` 省略）。
-3. **真正原因**：第 2 行的終止條件不完整。`fib(2)` 會呼叫 `fib(0)`，`fib(0)` 再呼叫 `fib(-1)`……永遠碰不到 `n == 1`。（報錯行 ≠ 寫錯行）
+3. **真正原因**：遞迴停不下來，通常是沒寫終止條件（base case），或像這裡寫了但永遠碰不到：第 2 行的終止條件不完整。`fib(2)` 會呼叫 `fib(0)`，`fib(0)` 再呼叫 `fib(-1)`……永遠碰不到 `n == 1`。（報錯行 ≠ 寫錯行）
 4. **怎麼改**：
 
 改法一：終止條件涵蓋 0 和 1
@@ -2588,7 +2045,7 @@ print(fib(5))
 
 </details>
 
-**Debug 15.** 分數排序
+**題 33**（Debug）分數排序
 
 <!-- verify: error TypeError -->
 
@@ -2657,255 +2114,87 @@ print(sorted(s for s in scores if s is not None))
 
 </details>
 
----
-
-## 常見陷阱
-
-### 陷阱 1：traceback 從上往下讀
-
-❌ 直覺：「第一個 `File` 指的那行就是錯的地方，所以是第 8 行的 `print` 有問題。」
-
-<!-- verify: error ValueError -->
-
-```python
-def parse(line):
-    name, age = line.split(",")
-    return name, int(age)
-
-def load(lines):
-    return [parse(x) for x in lines]
-
-print(load(["amy,30", "bob"]))
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 8, in <module>
-    print(load(["amy,30", "bob"]))
-          ~~~~^^^^^^^^^^^^^^^^^^^
-  File "main.py", line 6, in load
-    return [parse(x) for x in lines]
-            ~~~~~^^^
-  File "main.py", line 2, in parse
-    name, age = line.split(",")
-    ^^^^^^^^^
-ValueError: not enough values to unpack (expected 2, got 1)
-```
-<!-- /output -->
-
-**為什麼錯**：最上面的 `File` 是**最外層**的呼叫（主程式第 8 行），它只是起點。由下往上讀：最後一行是 `ValueError`，解包時只拿到 1 個值；最後一個 `File` 是 `parse` 的第 2 行。真正的原因是**資料** `"bob"` 沒有逗號，`split(",")` 只切出一段。
-
-### 陷阱 2：以為報錯的那一行就是要改的那一行
-
-❌ 直覺：「錯在第 3 行，把 `x[0]` 改掉就好。」
+**題 34**（Debug）模型回傳的信心分數
 
 <!-- verify: error TypeError -->
 
 ```python
-nums = [3, 1, 2]
-x = nums.sort()
-print(x[0])
+import json
+
+reply = '{"label": "spam", "confidence": "0.92"}'
+data = json.loads(reply)
+if data["confidence"] > 0.8:
+    print("auto-approve:", data["label"])
 ```
 
 <!-- output -->
 ```text
 Traceback (most recent call last):
-  File "main.py", line 3, in <module>
-    print(x[0])
-          ~^^^
-TypeError: 'NoneType' object is not subscriptable
+  File "main.py", line 5, in <module>
+    if data["confidence"] > 0.8:
+       ^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: '>' not supported between instances of 'str' and 'float'
 ```
 <!-- /output -->
 
-**為什麼錯**：第 3 行只是第一個「用到」錯誤值的地方。`x` 是 `None`，因為第 2 行的 `sort()` 回傳 `None`。看到 `None` 相關的錯誤，**往回追這個變數是從哪來的**。
+<details>
+<summary>答案</summary>
 
-### 陷阱 3：用 bare except 或 `except Exception: pass` 讓錯誤消失
+1. **什麼錯**：`TypeError`，`str` 和 `float` 不能比大小。
+2. **哪一行**：第 5 行的比較。
+3. **真正原因**：模型輸出的 `confidence` 是字串 `"0.92"`（JSON 裡有引號），`json.loads` 照實解析成 `str`。JSON 解析成功不代表欄位的型別對。
+4. **怎麼改**：
 
-❌ 直覺：「全部接起來，程式就不會壞了。」
+改法一：使用前轉型
 
 ```python
-def to_int(text):
+import json
+
+reply = '{"label": "spam", "confidence": "0.92"}'
+data = json.loads(reply)
+if float(data["confidence"]) > 0.8:
+    print("auto-approve:", data["label"])
+```
+
+<!-- output -->
+```text
+auto-approve: spam
+```
+<!-- /output -->
+
+改法二：寫一個驗證函式，把「缺欄位、型別不對、JSON 壞掉」都收在一起處理，失敗就走人工審核
+
+```python
+import json
+
+def parse_reply(text):
     try:
-        return int(txt)
-    except:
-        return 0
+        data = json.loads(text)
+        return data["label"], float(data["confidence"])
+    except (json.JSONDecodeError, KeyError, TypeError, ValueError) as e:
+        print(f"invalid reply ({type(e).__name__}): {e}")
+        return None
 
-print(to_int("42"))
+for reply in ['{"label": "spam", "confidence": "0.92"}',
+              '{"label": "spam"}',
+              'Sure! Here is the JSON:']:
+    result = parse_reply(reply)
+    if result is None:
+        print("-> send to human review")
+    elif result[1] > 0.8:
+        print("auto-approve:", result[0])
 ```
 
 <!-- output -->
 ```text
-0
+auto-approve: spam
+invalid reply (KeyError): 'confidence'
+-> send to human review
+invalid reply (JSONDecodeError): Expecting value: line 1 column 1 (char 0)
+-> send to human review
 ```
 <!-- /output -->
 
-**為什麼錯**：`txt` 打錯字（應該是 `text`），是 `NameError`，卻被 bare except 吞掉，每次都安靜地回傳 0。程式沒壞，但**結果是錯的，而且找不到原因**。只接預期的錯誤：`except ValueError:`。
+模型輸出不可信：要檢查**格式**（是不是合法 JSON）、**欄位**（有沒有）、**型別**（是不是數字），失敗時要有退路（重試、預設值、轉人工），而且只接預期會發生的那幾種錯（6.4）。更完整的做法是用 Pydantic 定義 schema 驗證（第 8 章）。
 
-### 陷阱 4：except 的順序寫反
-
-❌ 直覺：「兩個 `except` 都寫了，`KeyError` 會進到第二個。」
-
-```python
-d = {}
-try:
-    d["x"]
-except Exception:
-    print("something went wrong")
-except KeyError:
-    print("key not found")
-```
-
-<!-- output -->
-```text
-something went wrong
-```
-<!-- /output -->
-
-**為什麼錯**：由上往下找**第一個符合的**，`KeyError` 是 `Exception` 的子類別，被第一個接走。具體的錯誤寫在前面，`Exception` 放最後。
-
-### 陷阱 5：`except A or B` 以為兩個都會接
-
-❌ 直覺：「`except ValueError or TypeError` 兩種錯誤都接得到。」
-
-<!-- verify: error TypeError -->
-
-```python
-try:
-    len(5)
-except ValueError or TypeError:
-    print("caught")
-```
-
-<!-- output -->
-```text
-Traceback (most recent call last):
-  File "main.py", line 2, in <module>
-    len(5)
-    ~~~^^^
-TypeError: object of type 'int' has no len()
-```
-<!-- /output -->
-
-**為什麼錯**：`ValueError or TypeError` 會先算出 `ValueError`，等於只寫了 `except ValueError`。要寫成 tuple：`except (ValueError, TypeError):`。
-
-### 陷阱 6：以為 SyntaxError 之前的程式會先執行
-
-❌ 直覺：「第 1 行沒問題，會先印出 `start` 再報錯。」
-
-<!-- verify: error SyntaxError -->
-
-```python
-print("start")
-if True
-    print("end")
-```
-
-<!-- output -->
-```text
-  File "main.py", line 2
-    if True
-           ^
-SyntaxError: expected ':'
-```
-<!-- /output -->
-
-**為什麼錯**：Python 先編譯整個檔案才執行，語法錯誤在編譯時就被發現，一行都不會跑。執行階段的錯誤（`NameError`、`TypeError`……）才會讓前面的程式先執行。
-
----
-
-## 面試追問鏈
-
-**Q1：看到一段 traceback，你會怎麼讀？**
-
-答：由下往上。先看最後一行的錯誤類型和訊息，知道是什麼錯；再看最後一個 `File` 的行號和 `^^^`，知道錯在哪一行的哪個運算；最後才往上看呼叫過程，知道是怎麼走到這裡的。
-
-- 追問：`most recent call last` 是什麼意思？→ 最近的呼叫排在最後面。最上面是最外層的起點，最下面是真正出事的地方。
-- 追問：`^^^` 和 `~~~` 分別代表什麼？→ `^` 是真正失敗的那個運算，`~` 是它周圍的運算式。這是 Python 3.11 開始才有的，舊版只給行號。
-- 追問：如果最後一個 `File` 是套件內部的檔案呢？→ 通常不是套件的 bug。往上找**最後一個屬於自己程式碼**的那一層，看自己傳了什麼參數進去。
-
-**Q2：報錯的那一行一定是寫錯的那一行嗎？**
-
-答：不一定。報錯的那一行是「第一個用到錯誤值的地方」，真正寫錯的地方常在前面。例如 `x = nums.sort()` 之後 `x[0]` 報 `TypeError`，錯的是 `sort()` 回傳 `None` 那一行。
-
-- 追問：怎麼找到真正的原因？→ 往回追那個值從哪裡來：哪一行賦值給它、哪個函式回傳它。必要時在中間 `print` 出來，或用 `breakpoint()` 進 debugger 一步一步看。
-- 追問：還有哪些常見的「報錯行 ≠ 寫錯行」？→ 函式忘了 `return` 回傳 `None`、內建函式名被變數蓋掉（`sum = 0` 之後 `sum([...])`）、SyntaxError 的原因在上一行、遞迴的終止條件寫錯。
-- 追問：`'NoneType' object has no attribute 'append'` 你第一個懷疑什麼？→ 有人把 `append()` 這類原地修改方法的回傳值接回變數，或某個函式沒有 `return`。
-
-**Q3：try / except / else / finally 分別什麼時候執行？**
-
-答：`try` 先執行；裡面發生符合的錯誤就跳到 `except`；沒發生錯誤就執行 `else`；`finally` 不管有沒有錯、有沒有 `return` 都一定執行。
-
-- 追問：`else` 裡的程式為什麼不直接寫在 `try` 裡？→ 讓 `try` 只包住真正可能出錯的那一行，避免把 `else` 裡的錯誤也誤接成同一種錯誤。
-- 追問：`try` 裡 `return` 了，`finally` 還會跑嗎？→ 會，在真正離開函式之前跑。但 `finally` 裡不要寫 `return`，它會蓋掉原本的回傳值，甚至吞掉錯誤。
-- 追問：`finally` 通常拿來做什麼？→ 釋放資源：關檔案、關連線、釋放 lock。檔案和連線更常用 `with`，離開區塊時自動關閉。
-
-**Q4：為什麼不建議寫 bare except？**
-
-答：`except:` 會接住所有錯誤，包括自己的 bug（打錯字的 `NameError`、`AttributeError`），程式不會壞但結果是錯的，而且很難找原因。它還會接住 `KeyboardInterrupt` 和 `SystemExit`，讓程式按 Ctrl+C 也停不下來。
-
-- 追問：`except Exception` 和 bare except 差在哪？→ `except Exception` 不會接 `KeyboardInterrupt`、`SystemExit`（它們直接繼承 `BaseException`），但一樣會吞掉 bug，所以也要少用。
-- 追問：那什麼時候可以接比較大範圍的錯誤？→ 程式的最外層，例如 API server 處理每個 request 的地方：記錄完整的錯誤（`logging.exception`）後回傳 500，或記錄後用 `raise` 再丟出去，不要默默吞掉。
-- 追問：多個 `except` 的順序重要嗎？→ 重要。由上往下找第一個符合的，子類別也算符合，所以具體的錯誤要寫在前面。
-
-**Q5：`KeyError` 和 `IndexError` 差在哪？怎麼避免？**
-
-答：`KeyError` 是 dict 找不到 key，`IndexError` 是 list、tuple、字串的索引超出範圍，兩個都是 `LookupError` 的子類別。
-
-- 追問：dict 怎麼避免 `KeyError`？→ `d.get(key, 預設值)`、先 `if key in d`、計數用 `defaultdict(int)` 或 `Counter`。
-- 追問：list 怎麼避免 `IndexError`？→ 檢查迴圈範圍和空 list；能用 `for x in nums`、`zip`、`enumerate` 就不要自己算索引。另外切片超出範圍不會報錯。
-- 追問：`except KeyError as e` 印出 `e` 長什麼樣？→ 是 key 的 `repr`，字串 key 會帶引號，例如 `'b'`。
-
-**Q6：`UnboundLocalError` 為什麼會發生？**
-
-答：Python 在**編譯函式時**就決定每個名字是區域還是全域：函式裡只要有對某個名字賦值（包括 `+=`），它在整個函式裡都是區域變數。賦值之前先讀它，就是 `UnboundLocalError`。
-
-- 追問：為什麼只讀外面的變數就沒事？→ 沒有賦值，它就不是區域變數，會照 LEGB 規則往外找（第 5 章）。
-- 追問：怎麼修？→ 最好用參數傳入、`return` 新值；不得已用 `global`，巢狀函式改外層函式的變數用 `nonlocal`。
-- 追問：它和 `NameError` 的關係？→ `UnboundLocalError` 是 `NameError` 的子類別，都是「這個名字現在沒有值」。
-
-**Q7：什麼時候要自己 `raise`？`raise ... from` 是做什麼的？**
-
-答：參數或狀態不合法、程式不該繼續跑的時候，就主動 `raise`，並寫清楚訊息，讓錯誤在源頭就被發現。`raise 新錯誤 from 原錯誤` 是把低層的錯誤轉成比較有意義的錯誤，同時保留原本的錯誤當作原因。
-
-- 追問：要 raise 哪一種錯誤？→ 選最貼近的內建錯誤：值不對用 `ValueError`、型別不對用 `TypeError`；需要讓呼叫端分辨時，可以自訂 `class ConfigError(Exception)`。
-- 追問：`except` 裡只寫 `raise` 是什麼意思？→ 把同一個錯誤原封不動再丟出去，常用在「先記錄 log，但不在這一層處理」。
-- 追問：不加 `from` 會怎樣？→ 在 `except` 裡丟新錯誤，Python 也會印出兩個錯誤，但中間那句會變成 *During handling of the above exception, another exception occurred*，看起來像是處理錯誤時又出錯了；`from` 明確表達「這是原因」。
-
----
-
-## 20 秒口答
-
-先看面試官的問題，自己講一次、控制在 20 秒內，再對照下面的回答。
-
-面試官：看到一段 traceback，你會怎麼讀？
-
-讀 traceback 要由下往上。最後一行是錯誤類型和訊息，最後一個 File 是出事的行號，Python 3.11 之後還會用小箭頭標出是哪個運算。再往上是呼叫過程，最上面是最外層的起點，所以不能從第一行開始找錯。
-
-面試官：給你一段會報錯的程式，你會怎麼回答？
-
-Debug 題我會照四個步驟回答。先說這是什麼錯並翻成白話，再說發生在哪一行，接著往回追真正的原因在哪一行，最後給一到兩種改法並說明差別。第三步最重要，因為光說哪一行錯不夠，要說出值為什麼會是這樣。
-
-面試官：報錯的那一行就是寫錯的那一行嗎？
-
-報錯的那一行只是第一個用到錯誤值的地方，不一定是寫錯的地方。例如 x 等於 nums 點 sort，下一行取 x 的第零個就報 TypeError，但錯在上一行，因為 sort 回傳 None。所以看到 None 的錯誤，我會先往回追值從哪來。
-
-面試官：常見的錯誤類型有哪些？你怎麼分？
-
-常見的錯誤我會先分大類。TypeError 是型別不能做這個運算，像字串加數字；ValueError 是型別對但值不對，像 int 轉 3.5；KeyError 和 IndexError 是找不到 key 或索引超出範圍。認出類型，就知道先懷疑哪裡。
-
-面試官：try、except、else、finally 的執行順序是什麼？
-
-try 先執行，發生符合的錯誤就跳到 except，沒有錯誤就執行 else，finally 則一定會執行。所以 try 裡就算已經 return，離開函式前還是會先跑 finally。finally 通常用來關檔案或連線，不過這種情況更常直接用 with。
-
-面試官：有好幾個 except 時怎麼比對？為什麼不要寫什麼都接的 except？
-
-except 是由上往下找第一個符合的，子類別也算，所以具體的錯誤要寫前面，Exception 放最後。我也不會寫什麼都不加的 except，因為它連打錯字這種 bug 都會吞掉，連 Ctrl C 都接住。只接自己預期會發生的錯誤。
-
-面試官：什麼時候要自己 raise 錯誤？
-
-raise 是主動丟出錯誤，用在參數不合法、程式不該繼續的時候。這樣錯誤會在源頭被發現，而不是帶著錯的值跑到很遠才出事。例如年齡是負數，就丟出 ValueError 並寫清楚收到的值。
-
-面試官：raise from 是做什麼的？
-
-raise from 是把低層的錯誤轉成比較有意義的錯誤，同時保留原本的錯誤當作原因。traceback 會兩個都印，中間寫著上面是下面的直接原因。例如把埠號轉整數失敗的 ValueError 轉成自訂的設定錯誤，原因不會弄丟。
+</details>
