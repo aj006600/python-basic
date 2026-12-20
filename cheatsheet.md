@@ -23,11 +23,11 @@
 |---|---|---|---|---|---|
 | 寫法 | `[1, 2]` | `(1, 2)`、單元素 `(1,)` | `{1, 2}`，空的是 `set()` | `{"a": 1}`，空的是 `{}` | `"ab"` |
 | 有順序 | ✅ | ✅ | ❌ | ✅（插入順序，3.7+） | ✅ |
-| 能改 | ✅ | ❌ | ✅ | ✅ | ❌ |
-| 能重複 | ✅ | ✅ | ❌ | key 不能，value 能 | ✅ |
-| 怎麼取值 | 索引、切片 | 索引、切片 | 不能索引，用 `in` 或迭代 | `d[key]`、`d.get(key)` | 索引、切片 |
+| 能改 | ✅ | ❌ | ✅（`add`、`remove`） | ✅（`d[k] = v`、`del d[k]`） | ❌（方法都回傳新字串） |
+| 能重複 | ✅ | ✅ | ❌（自動去重） | key 不能，value 能 | ✅ |
+| 怎麼取值 | 索引、切片 | 索引、切片、解包 | 不能索引，用 `in` 或迭代 | `d[key]`、`d.get(key)` | 索引、切片 |
 | 能當 dict key / set 元素 | ❌ | ✅（裡面也都不可變時） | ❌（`frozenset` 可以） | ❌ | ✅ |
-| `x in 容器` | O(n) | O(n) | **O(1)** | **O(1)**（查 key） | O(n) |
+| `x in 容器` | O(n) | O(n) | **O(1)** | **O(1)**（查 key） | O(n)（查子字串） |
 
 ## 3. 原地修改、回傳 None 的方法
 
@@ -82,8 +82,8 @@ print(a[::-1], a[4:1:-1], a[3:1], a[1:100])
 |---|---|---|
 | 1. 這是什麼錯 | traceback **最後一行**：錯誤類型 + 訊息 | 「這是 TypeError，意思是 None 不能取索引。」 |
 | 2. 發生在哪一行 | 最後一個 `File "...", line N` 和 `^^^` | 「發生在第 3 行的 `x[0]`。」 |
-| 3. 真正的原因在哪一行 | 往上追：**這個值是從哪裡來的？** | 「`x` 是第 2 行 `nums.sort()` 的回傳值，`sort()` 原地排序、回傳 `None`。」 |
-| 4. 怎麼改 | 至少兩種：修正來源、或改用別的寫法 | 「改成 `nums.sort()` 後直接用 `nums`，或用 `x = sorted(nums)`。」 |
+| 3. 真正的原因在哪一行 | 往上追：**這個值是從哪裡來的？**必要時往上看呼叫過程 | 「`x` 是第 2 行 `nums.sort()` 的回傳值，`sort()` 原地排序、回傳 `None`。」 |
+| 4. 怎麼改 | 至少兩種：修正來源、或改用別的寫法，並說明差別 | 「改成 `nums.sort()` 後直接用 `nums`，或用 `x = sorted(nums)`。」 |
 
 **報錯的那一行不一定是寫錯的那一行**：看到 `None`、`KeyError`、`UnboundLocalError` 時，先往上找值是在哪裡產生的。
 
@@ -91,9 +91,9 @@ print(a[::-1], a[4:1:-1], a[3:1], a[1:100])
 
 | 錯誤 | 典型訊息（3.13） | 一句提醒 |
 |---|---|---|
-| `SyntaxError` | `expected ':'`、`invalid syntax. Maybe you meant '==' or ':=' instead of '='?` | 程式還沒開始跑就失敗；看 `^` 指的位置，常是少冒號、括號沒關、`if` 裡寫成 `=` |
+| `SyntaxError` | `expected ':'`、`invalid syntax. Maybe you meant '==' or ':=' instead of '='?` | 程式還沒開始跑就失敗；看 `^` 指的位置和它的**上一行**，常是少冒號、括號沒關、少逗號、`if` 裡寫成 `=` |
 | `IndentationError` | `expected an indented block after 'if' statement on line 1`、`unexpected indent` | 冒號後面要縮排、同一層要對齊；不要混用 tab 和空白 |
-| `NameError` | `name 'cnt' is not defined. Did you mean: 'int'?` | 拼錯、還沒定義就用、在別的作用域定義、被 `del` 過 |
+| `NameError` | `name 'cnt' is not defined. Did you mean: 'int'?` | 拼錯、還沒定義就用、在別的作用域定義、被 `del` 過、忘了 `import` |
 | `TypeError`（字串加數字） | `can only concatenate str (not "int") to str` | 用 f-string 或 `str(n)`，Python 不會自動轉型 |
 | `TypeError`（None 取索引） | `'NoneType' object is not subscriptable` | 往上找是誰回傳了 `None`：`sort()`、`append()`、忘了 `return` 的函式 |
 | `TypeError`（不能呼叫） | `'int' object is not callable` | 變數名稱蓋掉了函式：`sum = 0`、`list = [...]`、`max = ...` |
@@ -101,8 +101,8 @@ print(a[::-1], a[4:1:-1], a[3:1], a[1:100])
 | `TypeError`（unhashable） | `unhashable type: 'list'` | dict 的 key、set 的元素要不可變：list 改成 tuple |
 | `ValueError` | `invalid literal for int() with base 10: 'abc'`、`too many values to unpack (expected 2)` | 型別對但值不對；轉型前先檢查或 `try/except`，解包要數量一致 |
 | `IndexError` | `list index out of range`、`pop from empty list` | 最大索引是 `len - 1`，注意空 list；切片不會報這個錯 |
-| `KeyError` | `'b'` | key 不存在：用 `d.get(k, 預設)` 或先 `if k in d` |
-| `AttributeError` | `'list' object has no attribute 'push'`、`'NoneType' object has no attribute 'append'` | 方法名稱拼錯或型別不對；`NoneType` 開頭就是往上找 `None` 從哪來 |
+| `KeyError` | `'b'` | key 不存在（打錯字、沒初始化、外部資料缺欄位）：用 `d.get(k, 預設)` 或先 `if k in d` |
+| `AttributeError` | `'list' object has no attribute 'push'`、`'NoneType' object has no attribute 'append'` | 方法名稱拼錯、用了別的語言的方法名（`push` 是 JavaScript），或型別不對；`NoneType` 開頭就是往上找 `None` 從哪來 |
 | `ZeroDivisionError` | `division by zero`（`//` 和 `%` 的訊息不同） | 除之前檢查分母，特別是空 list 算平均 |
 | `UnboundLocalError` | `cannot access local variable 'count' where it is not associated with a value` | 函式裡只要有賦值（含 `+=`），那個名字就是區域變數；改用參數傳入 + `return`，或 `global` / `nonlocal` |
 | `RecursionError` | `maximum recursion depth exceeded` | 檢查終止條件（base case）有沒有寫、會不會走到 |
