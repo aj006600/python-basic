@@ -94,7 +94,7 @@ t ──► ( Ⓧ, "a" )      兩格永遠指向 Ⓧ 和 "a"，換不掉
 |---|---|---|
 | `t[0].append(3)` | 成功 | 改的是 list Ⓧ，不是 tuple |
 | `t[0] = [9]` | `TypeError` | 想讓 tuple 的第 0 格改指別的物件 |
-| `t[0] += [3]` | **`TypeError`，但 list 已經被改了** | 先原地修改 list（成功），再寫回 tuple（失敗），見第 1 章題 13 |
+| `t[0] += [3]` | **`TypeError`，但 list 已經被改了** | 先原地修改 list（成功），再寫回 tuple（失敗），見第 1 章題 16 |
 | `hash(t)`、拿 `t` 當 dict key | `TypeError` | 裡面有不可 hash 的 list |
 
 <!-- verify: error TypeError -->
