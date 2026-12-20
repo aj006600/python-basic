@@ -37,6 +37,19 @@ Each block runs twice, with PYTHONHASHSEED 0 and 1, so output that depends on se
 of strings is reported. Memory addresses (0x...) are ignored when comparing. In tracebacks the
 temporary folder is removed (frames show "main.py") and library frames show <stdlib>/... or
 <site-packages>/... instead of this machine's install paths.
+
+Chapter layout (files named NN-*.md):
+    # 第 N 章 標題【必考】
+    > **一句話重點**：...                     the only thing before the first concept
+    ## N.M 考點【必考|常考|加分】              M counts from 1; no other headings
+        <details><summary>觀念說明</summary>    first, exactly once
+        **題 k**（猜輸出|A 和 B 哪個會報錯|Debug）...   code, then <details><summary>答案</summary>;
+                                               k counts from 1 through the whole chapter
+        **口答**：...？                        optional, last, then
+        <details><summary>20 秒口答與追問</summary>
+
+Links in every file: a link to another file must point to a file that exists, and a #anchor
+must match a heading there (GitHub's anchor rules).
 """
 
 from __future__ import annotations
@@ -58,6 +71,8 @@ THIRD_PARTY = {"pydantic", "httpx", "requests", "openai", "anthropic", "tenacity
 
 # Library frames in tracebacks would show this machine's install paths: (path, placeholder).
 PATH_ALIASES: list[tuple[str, str]] = []
+# Headings of every file a link points into: path -> GitHub anchors.
+ANCHORS: dict[Path, set[str]] = {}
 
 FENCE_OPEN = re.compile(r"^(`{3,})([\w+-]*)\s*$")
 MARKER = re.compile(r"^<!--\s*verify:\s*([\w-]+)\s*(.*?)\s*-->\s*$")
@@ -67,6 +82,16 @@ ADDRESS = re.compile(r"0x[0-9a-fA-F]+")
 EXC_LINE = re.compile(r"^([\w.]+)(?::|$)")
 OUTPUT_BEGIN = "<!-- output -->"
 OUTPUT_END = "<!-- /output -->"
+
+CHAPTER_FILE = re.compile(r"^(\d{2})-[\w-]+\.md$")
+TITLE = re.compile(r"^# 第 (\d+) 章 .+【(必考|常考|加分)】$")
+ONE_LINER = "> **一句話重點**："
+CONCEPT = re.compile(r"^## (\d+)\.(\d+) .+【(必考|常考|加分)】$")
+QUESTION = re.compile(r"^\*\*題 (\d+)\*\*（(猜輸出|A 和 B 哪個會報錯|Debug)）\S")
+SPOKEN = re.compile(r"^\*\*口答\*\*：\S")
+SUMMARY = re.compile(r"^<summary>(.+)</summary>$")
+FOLD_CONCEPT, FOLD_ANSWER, FOLD_SPOKEN = "觀念說明", "答案", "20 秒口答與追問"
+LINK = re.compile(r"\]\(([^)\s]+)\)")
 
 
 @dataclass
@@ -248,6 +273,150 @@ def parse(lines: list[str], rel: str, failures: list[str]) -> list[Event]:
     return events
 
 
+# --------------------------------------------------------------------------- layout
+
+
+def fence_mask(lines: list[str]) -> list[bool]:
+    """True for every line of a code fence, the fence lines included."""
+    mask, ticks = [False] * len(lines), ""
+    for i, line in enumerate(lines):
+        m = FENCE_OPEN.match(line)
+        if ticks:
+            mask[i] = True
+            if line.rstrip() == ticks:
+                ticks = ""
+        elif m:
+            mask[i] = True
+            ticks = m.group(1)
+    return mask
+
+
+def check_layout(lines: list[str], rel: str, chapter: int, failures: list[str]) -> None:
+    """Chapter files: title, one-liner, then concepts that each hold folds and questions in order."""
+    fence = fence_mask(lines)
+    if not lines or not (m := TITLE.match(lines[0])) or int(m.group(1)) != chapter:
+        failures.append(f"{rel}:1: first line should be '# 第 {chapter} 章 標題【必考|常考|加分】'")
+
+    starts = [i for i, line in enumerate(lines) if not fence[i] and line.startswith("#") and i > 0]
+    first = starts[0] if starts else len(lines)
+    top = [(i, lines[i].strip()) for i in range(1, first) if lines[i].strip() not in ("", "---")]
+    if not top or not top[0][1].startswith(ONE_LINER) or any(not t.startswith(">") for _, t in top):
+        line = top[0][0] + 1 if top else 2
+        failures.append(f"{rel}:{line}: before the first concept there should only be one '{ONE_LINER}' paragraph")
+
+    question = 0
+    for n, s in enumerate(starts, 1):
+        e = starts[n] if n < len(starts) else len(lines)
+        m = CONCEPT.match(lines[s])
+        if not m:
+            failures.append(f"{rel}:{s + 1}: only '## {chapter}.M 考點【必考|常考|加分】' headings are allowed")
+            continue
+        if (int(m.group(1)), int(m.group(2))) != (chapter, n):
+            failures.append(f"{rel}:{s + 1}: concept should be numbered {chapter}.{n}")
+
+        # Walk the concept: folds, question lines, spoken-answer line, python blocks.
+        tokens: list[tuple[str, int, str]] = []
+        for i in range(s + 1, e):
+            text = lines[i].strip()
+            if fence[i]:
+                if FENCE_OPEN.match(lines[i]) and FENCE_OPEN.match(lines[i]).group(2).lower() == "python":
+                    tokens.append(("code", i, ""))
+            elif sm := SUMMARY.match(text):
+                prev = next((lines[k].strip() for k in range(i - 1, s, -1) if lines[k].strip()), "")
+                if prev != "<details>":
+                    failures.append(f"{rel}:{i + 1}: <summary> should come right after <details>")
+                tokens.append(("fold", i, sm.group(1)))
+            elif qm := QUESTION.match(text):
+                tokens.append(("question", i, qm.group(1)))
+            elif text.startswith("**題"):
+                failures.append(f"{rel}:{i + 1}: question line should be '**題 k**（猜輸出|A 和 B 哪個會報錯|Debug）標題'")
+            elif SPOKEN.match(text):
+                tokens.append(("spoken", i, ""))
+
+        where = f"{rel}:{s + 1}"
+        folds = [t for t in tokens if t[0] == "fold"]
+        if not folds or folds[0][2] != FOLD_CONCEPT or next(t for t in tokens if t[0] != "code") != folds[0]:
+            failures.append(f"{where}: a concept should open with a '{FOLD_CONCEPT}' fold")
+        if [t[2] for t in folds].count(FOLD_CONCEPT) > 1:
+            failures.append(f"{where}: only one '{FOLD_CONCEPT}' fold per concept")
+        rest = [t for t in tokens if t[0] != "fold" or t[2] != FOLD_CONCEPT]
+        k = 0
+        while k < len(rest):
+            kind, i, arg = rest[k]
+            if kind == "question":
+                question += 1
+                if int(arg) != question:
+                    failures.append(f"{rel}:{i + 1}: question should be numbered 題 {question}")
+                k += 1
+                codes = 0
+                while k < len(rest) and rest[k][0] == "code":
+                    codes, k = codes + 1, k + 1
+                if not codes:
+                    failures.append(f"{rel}:{i + 1}: question has no python block")
+                if k >= len(rest) or rest[k][:1] != ("fold",) or rest[k][2] != FOLD_ANSWER:
+                    failures.append(f"{rel}:{i + 1}: question should be followed by an '{FOLD_ANSWER}' fold")
+                    continue
+                k += 1
+                while k < len(rest) and rest[k][0] == "code":  # code inside the answer
+                    k += 1
+            elif kind == "spoken":
+                k += 1
+                if k >= len(rest) or rest[k][:1] != ("fold",) or rest[k][2] != FOLD_SPOKEN:
+                    failures.append(f"{rel}:{i + 1}: 口答 should be followed by a '{FOLD_SPOKEN}' fold")
+                    continue
+                if k != len(rest) - 1:
+                    failures.append(f"{rel}:{i + 1}: 口答 should be the last item of the concept")
+                k += 1
+            elif kind == "fold":
+                failures.append(f"{rel}:{i + 1}: unexpected fold '{arg}' (allowed: {FOLD_CONCEPT}, "
+                                f"{FOLD_ANSWER} after a question, {FOLD_SPOKEN} after 口答)")
+                k += 1
+            else:
+                k += 1  # code in the concept fold or outside questions
+
+
+# --------------------------------------------------------------------------- links
+
+
+def slugify(heading: str) -> str:
+    """GitHub's heading anchor: lowercase, drop punctuation, spaces become hyphens."""
+    text = re.sub(r"[^\w\- ]", "", heading.strip().lower())
+    return text.replace(" ", "-")
+
+
+def anchors_of(path: Path) -> set[str]:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    fence, found, counts = fence_mask(lines), set(), {}
+    for i, line in enumerate(lines):
+        h = HEADING.match(line)
+        if h and not fence[i]:
+            slug = slugify(line[len(h.group(0)):])
+            n = counts.get(slug, 0)
+            counts[slug] = n + 1
+            found.add(slug if n == 0 else f"{slug}-{n}")
+    return found
+
+
+def check_links(path: Path, lines: list[str], rel: str, failures: list[str], cache: dict) -> None:
+    fence = fence_mask(lines)
+    for i, line in enumerate(lines):
+        if fence[i]:
+            continue
+        for target in LINK.findall(re.sub(r"`[^`]*`", "", line)):
+            if target.startswith(("http://", "https://", "mailto:")):
+                continue
+            file_part, _, anchor = target.partition("#")
+            dest = (path.parent / file_part).resolve() if file_part else path
+            if not dest.exists():
+                failures.append(f"{rel}:{i + 1}: link to missing file {file_part}")
+                continue
+            if anchor and dest.suffix == ".md":
+                if dest not in cache:
+                    cache[dest] = anchors_of(dest)
+                if anchor not in cache[dest]:
+                    failures.append(f"{rel}:{i + 1}: link to missing heading #{anchor} in {dest.name}")
+
+
 # --------------------------------------------------------------------------- checking
 
 
@@ -275,6 +444,9 @@ def process_file(path: Path, python: str, update: bool, third_party: bool, pool,
     rel = os.path.relpath(path, ROOT)
     lines = path.read_text(encoding="utf-8").splitlines()
     failures: list[str] = []
+    if m := CHAPTER_FILE.match(path.name):
+        check_layout(lines, rel, int(m.group(1)), failures)
+    check_links(path, lines, rel, failures, ANCHORS)
     events = parse(lines, rel, failures)
 
     blocks = [ev for ev in events if isinstance(ev, Block)]
