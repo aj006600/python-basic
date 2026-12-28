@@ -107,8 +107,6 @@ f(*nums, **opts)
 ```
 <!-- /output -->
 
-最常見的用途是把參數原封不動轉傳給另一個函式：`return func(*args, **kwargs)`。
-
 ## 6.4 作用域與 `UnboundLocalError`
 
 找變數的順序是 **LEGB**：區域（Local）→ 外層函式（Enclosing）→ 全域（Global）→ 內建（Built-in）。
@@ -148,16 +146,14 @@ UnboundLocalError: cannot access local variable 'count' where it is not associat
 `lambda 參數: 運算式` 是只有一行的匿名函式，回傳那個運算式的值，不用寫 `return`。最常用在 `sorted`、`max` 的 `key=`：
 
 ```python
-words = ["banana", "kiwi", "apple"]
-print(sorted(words, key=lambda w: len(w)))
-
-pairs = [("amy", 90), ("bob", 95)]
+pairs = [("amy", 90), ("bob", 95), ("cat", 85)]
+print(sorted(pairs, key=lambda p: p[1]))
 print(max(pairs, key=lambda p: p[1]))
 ```
 
 <!-- output -->
 ```text
-['kiwi', 'apple', 'banana']
+[('cat', 85), ('amy', 90), ('bob', 95)]
 ('bob', 95)
 ```
 <!-- /output -->
@@ -191,4 +187,4 @@ call add
 
 之後呼叫 `add(1, 2)`，實際執行的是 `wrapper(1, 2)`。`wrapper` 用 `*args, **kwargs` 把參數原封不動轉傳給原函式，而且要 `return` 原函式的結果；少了這個 `return`，`add(1, 2)` 就會變成 `None`。
 
-常見的用途：記錄 log、計時、重試、快取（`functools.lru_cache`）、檢查權限。
+常見的用途：記錄 log、計時、重試、快取、檢查權限。
