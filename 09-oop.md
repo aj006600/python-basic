@@ -118,53 +118,67 @@ beep
 
 Python **沒有真正的 private**，靠命名慣例：`_x` 代表「內部用，外面不要直接碰」，但 Python 不會擋。
 
-**`@property`**：把方法偽裝成屬性。外面照樣寫 `a.balance`、`a.balance = 50`，看起來是在讀寫屬性，其實 Python 是去呼叫你寫的方法，所以可以在讀寫時加上檢查。
+`@property` 加在方法上，讀的時候就**不用加括號**，看起來像屬性，其實每次都在呼叫方法：
 
-為什麼需要它：如果 `balance` 是普通屬性，`a.balance = -1` 誰都擋不住。其他語言會改成 `get_balance()`、`set_balance()` 兩個方法，但這樣所有用到的地方都得改寫法；用 property，外面的寫法完全不用變。
+```python
+class Rect:
+    def __init__(self, w, h):
+        self.w = w
+        self.h = h
 
-真正的值存在 `self._balance`（底線表示內部用），`balance` 只是對外的入口。下面在兩個方法裡各印一行，就看得出每次讀寫都經過它們：
+    @property
+    def area(self):
+        return self.w * self.h
+
+r = Rect(2, 3)
+print(r.area)
+r.w = 10
+print(r.area)
+```
+
+<!-- output -->
+```text
+6
+30
+```
+<!-- /output -->
+
+`area` 沒有存起來，每次讀都重新算，所以 `w` 改了之後就變成 30。
+
+想在**設定值時檢查**，再加一個 `@名字.setter`，`a.balance = 值` 就會呼叫它。真正的值存在 `_balance`：
 
 <!-- verify: error ValueError -->
 
 ```python
 class Account:
-    def __init__(self, balance):
-        self._balance = balance
+    def __init__(self):
+        self._balance = 0
 
     @property
     def balance(self):
-        print("getter called")
         return self._balance
 
     @balance.setter
     def balance(self, value):
-        print("setter called")
         if value < 0:
             raise ValueError("balance cannot be negative")
         self._balance = value
 
-a = Account(100)
-print(a.balance)
+a = Account()
 a.balance = 50
+print(a.balance)
 a.balance = -1
 ```
 
 <!-- output -->
 ```text
-getter called
-100
-setter called
-setter called
+50
 Traceback (most recent call last):
-  File "main.py", line 20, in <module>
+  File "main.py", line 18, in <module>
     a.balance = -1
     ^^^^^^^^^
-  File "main.py", line 14, in balance
+  File "main.py", line 12, in balance
     raise ValueError("balance cannot be negative")
 ValueError: balance cannot be negative
 ```
 <!-- /output -->
-
-- `a.balance`（不加括號）：執行 `@property` 底下的方法，回傳 `self._balance`。
-- `a.balance = 50`：執行 `@balance.setter` 底下的方法，`50` 傳進 `value`，檢查通過才存起來。
-- `a.balance = -1`：同一個 setter，檢查沒過，丟出 `ValueError`，值不會被改掉。
