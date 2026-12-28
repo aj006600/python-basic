@@ -1,6 +1,6 @@
 # 第 6 章 函式
 
-> 沒有 `return` 就回傳 `None`；預設參數只建立一次；函式裡被賦值的名字就是區域變數。參數傳進函式後「改物件看得到、換貼看不到」，見[第 1 章](01-variables-and-objects.md#14-函式參數也是貼名字)。
+> 沒有 `return` 就回傳 `None`；預設參數只建立一次；函式裡被賦值的名字就是區域變數；decorator 是把函式包一層的函式。參數傳進函式後「改物件看得到、換貼看不到」，見[第 1 章](01-variables-and-objects.md#14-函式參數也是貼名字)。
 
 ## 6.1 `return` 與 `None`
 
@@ -163,3 +163,32 @@ print(max(pairs, key=lambda p: p[1]))
 <!-- /output -->
 
 `lambda` 只能寫一個運算式，邏輯複雜就改用 `def`。
+
+## 6.6 decorator
+
+decorator 是**接收一個函式、回傳一個新函式**的函式，用來在不改原函式的情況下，在它前後多做一些事。寫在 `def` 上面的 `@log`，等於定義完之後執行 `add = log(add)`：
+
+```python
+def log(func):
+    def wrapper(*args, **kwargs):
+        print("call", func.__name__)
+        return func(*args, **kwargs)
+    return wrapper
+
+@log
+def add(a, b):
+    return a + b
+
+print(add(1, 2))
+```
+
+<!-- output -->
+```text
+call add
+3
+```
+<!-- /output -->
+
+之後呼叫 `add(1, 2)`，實際執行的是 `wrapper(1, 2)`。`wrapper` 用 `*args, **kwargs` 把參數原封不動轉傳給原函式，而且要 `return` 原函式的結果；少了這個 `return`，`add(1, 2)` 就會變成 `None`。
+
+常見的用途：記錄 log、計時、重試、快取（`functools.lru_cache`）、檢查權限。
