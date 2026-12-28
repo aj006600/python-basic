@@ -118,67 +118,30 @@ beep
 
 Python **沒有真正的 private**，靠命名慣例：`_x` 代表「內部用，外面不要直接碰」，但 Python 不會擋。
 
-`@property` 加在方法上，讀的時候就**不用加括號**，看起來像屬性，其實每次都在呼叫方法：
+`@property` 加在方法上，讀的時候不用加括號，看起來像屬性，其實每次都在呼叫方法。
+
+**為什麼要用**：有些值是從其他屬性**算出來的**，例如面積。存成普通屬性，`w` 一改就過期了；寫成 property，每次讀都重新算，永遠是最新的：
 
 ```python
 class Rect:
     def __init__(self, w, h):
         self.w = w
         self.h = h
+        self.area_saved = w * h
 
     @property
     def area(self):
         return self.w * self.h
 
 r = Rect(2, 3)
-print(r.area)
 r.w = 10
-print(r.area)
+print(r.area_saved, r.area)
 ```
 
 <!-- output -->
 ```text
-6
-30
+6 30
 ```
 <!-- /output -->
 
-`area` 沒有存起來，每次讀都重新算，所以 `w` 改了之後就變成 30。
-
-想在**設定值時檢查**，再加一個 `@名字.setter`，`a.balance = 值` 就會呼叫它。真正的值存在 `_balance`：
-
-<!-- verify: error ValueError -->
-
-```python
-class Account:
-    def __init__(self):
-        self._balance = 0
-
-    @property
-    def balance(self):
-        return self._balance
-
-    @balance.setter
-    def balance(self, value):
-        if value < 0:
-            raise ValueError("balance cannot be negative")
-        self._balance = value
-
-a = Account()
-a.balance = 50
-print(a.balance)
-a.balance = -1
-```
-
-<!-- output -->
-```text
-50
-Traceback (most recent call last):
-  File "main.py", line 18, in <module>
-    a.balance = -1
-    ^^^^^^^^^
-  File "main.py", line 12, in balance
-    raise ValueError("balance cannot be negative")
-ValueError: balance cannot be negative
-```
-<!-- /output -->
+`area_saved` 是建立物件時算好存起來的，`w` 改了它還是 6；`area` 是讀的時候才算，所以是 30。寫成方法 `r.area()` 也算得出來，property 只是讓它讀起來像一個值。
