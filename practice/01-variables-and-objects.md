@@ -24,7 +24,7 @@ print(nums)
 ```
 <!-- /output -->
 
-`append(1)` 改的是 `nums` 那個物件；`lst = [0]` 之後 `lst` 換貼到新的 list，後面的 `append(2)` 跟 `nums` 無關。見 [1.5](../01-variables-and-objects.md#15-函式參數也是貼名字)。
+`append(1)` 改的是 `nums` 那個物件；`lst = [0]` 之後 `lst` 換貼到新的 list，後面的 `append(2)` 跟 `nums` 無關。見 [1.4](../01-variables-and-objects.md#14-函式參數也是貼名字)。
 
 </details>
 
@@ -50,7 +50,7 @@ print(b)
 ```
 <!-- /output -->
 
-`copy()` 是淺複製：`b[0] = 100` 和 `b.append(5)` 改的是新的外層，`a` 看不到；`b[1]` 和 `a[1]` 是同一個內層 list，`append(4)` 兩邊都看得到。見 [1.6](../01-variables-and-objects.md#16-淺複製與深複製)。
+`copy()` 是淺複製：`b[0] = 100` 和 `b.append(5)` 改的是新的外層，`a` 看不到；`b[1]` 和 `a[1]` 是同一個內層 list，`append(4)` 兩邊都看得到。見 [1.5](../01-variables-and-objects.md#15-淺複製與深複製)。
 
 </details>
 
@@ -107,10 +107,6 @@ Hello
 rows = [[]] * 3
 rows[0].append("x")
 print(rows)
-
-d = dict.fromkeys(["a", "b"], [])
-d["a"].append(1)
-print(d)
 ```
 
 <details>
@@ -119,11 +115,10 @@ print(d)
 <!-- output -->
 ```text
 [['x'], ['x'], ['x']]
-{'a': [1], 'b': [1]}
 ```
 <!-- /output -->
 
-和 `[[0] * 3] * 3` 同一個陷阱：`[[]] * 3` 的三格是同一個空 list，`dict.fromkeys(keys, [])` 讓每個 key 都指向同一個 list。要各自獨立，寫 `[[] for _ in range(3)]`、`{k: [] for k in keys}`。見 [1.7](../01-variables-and-objects.md#17-0--3--3)。
+和 `[[0] * 3] * 3` 同一個陷阱：`[[]] * 3` 的三格是同一個空 list。要各自獨立，寫 `[[] for _ in range(3)]`。見 [1.6](../01-variables-and-objects.md#16-0--3--3)。
 
 </details>
 
@@ -156,7 +151,7 @@ False
 ```python
 def f(n, lst):
     n += 1
-    lst += [n]
+    lst.append(n)
 
 x = 0
 nums = []
@@ -174,7 +169,7 @@ print(x, nums)
 ```
 <!-- /output -->
 
-`n += 1` 只讓函式裡的 `n` 換貼，外面的 `x` 一直是 0，所以兩次呼叫的 `n` 都是 1。`lst += [n]` 是 list 的原地修改，外面的 `nums` 看得到。見 [1.4](../01-variables-and-objects.md#14-a--b-vs-a--a--b)、[1.5](../01-variables-and-objects.md#15-函式參數也是貼名字)。
+`int` 不可變，`n += 1` 只讓函式裡的 `n` 換貼，外面的 `x` 一直是 0，所以兩次呼叫的 `n` 都是 1。`lst.append(n)` 改的是 `nums` 那個物件，外面看得到。見 [1.4](../01-variables-and-objects.md#14-函式參數也是貼名字)。
 
 </details>
 
