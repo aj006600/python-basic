@@ -7,6 +7,7 @@
 | 章 | 內容 |
 |---:|---|
 | 1 | [變數與物件](01-variables-and-objects.md) |
+| 2 | [list](02-list.md) |
 
 舊版的完整內容在 [legacy/](legacy/README.md)，新版完成後會移除。
 
