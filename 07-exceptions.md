@@ -72,9 +72,7 @@ done
 ```
 <!-- /output -->
 
-## 7.3 只接預期會發生的例外
-
-`except` 要寫出具體的錯誤類型。空的 `except:` 會把所有錯都吞掉，bug 就被藏起來了：
+**最常見的錯**：`except` 要寫出具體的錯誤類型。空的 `except:` 會把所有錯都吞掉，bug 就被藏起來了：
 
 ```python
 def get_price(item):
@@ -94,7 +92,7 @@ print(get_price({"price": "100"}))
 
 原本只想處理「沒有 `price`」，但 `"100"` 是字串，乘法其實報了 `TypeError`，也被吞掉變成 0。改成 `except KeyError:`，型別錯誤就會照樣報出來。要接多種，寫 `except (KeyError, ValueError):`。
 
-## 7.4 `raise`
+## 7.3 `raise`
 
 用 `raise` 自己丟出例外，呼叫的人用 `except ... as e` 接住，`e` 就是那個例外，印出來是錯誤訊息：
 
@@ -116,9 +114,7 @@ error: insufficient balance
 ```
 <!-- /output -->
 
-在 `except` 裡只寫 `raise`，會把原本的例外再往外丟，常用在「記錄下來，但不處理」。要自訂錯誤類型，繼承 `Exception` 就好：`class PaymentError(Exception): pass`。
-
-## 7.5 `with`
+## 7.4 `with`
 
 `finally` 最常用來釋放資源，例如關檔案、關連線。更常見的寫法是 `with`：區塊結束時自動清理，**就算中間出錯也會**，等於幫你寫好 `try` / `finally`：
 
