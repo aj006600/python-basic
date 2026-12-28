@@ -33,7 +33,3 @@ verify 也會檢查每章的版面（標題、一句話重點、節號連續、�
 錯誤訊息裡 `^^^` 的位置標記和部分用字會隨 Python 版本不同。面試時重點是**錯誤類型**和原因，不用背訊息的逐字內容。
 
 自己跑範例時，把程式存成 `main.py` 再執行（`uv run --python 3.13 --no-project main.py`），traceback 就會和文件一樣顯示 `File "main.py"`。
-
-## 舊版
-
-舊版是題目導向的 8 章（猜輸出、A 和 B 哪個會報錯、Debug、口答），保留在 git tag [`v1`](https://github.com/aj006600/python-basic/tree/v1)。
