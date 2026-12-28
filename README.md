@@ -12,6 +12,7 @@
 | 4 | [運算](04-operators.md) |
 | 5 | [流程控制](05-control-flow.md) |
 | 6 | [函式](06-functions.md) |
+| 7 | [例外處理](07-exceptions.md) |
 
 舊版的完整內容在 [legacy/](legacy/README.md)，新版完成後會移除。
 
