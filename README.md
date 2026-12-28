@@ -15,6 +15,7 @@
 | 7 | [例外處理](07-exceptions.md) |
 | 8 | [迭代](08-iteration.md) |
 | 9 | [物件導向](09-oop.md) |
+| 10 | [GIL、並行與 asyncio](10-concurrency.md) |
 
 舊版的完整內容在 [legacy/](legacy/README.md)，新版完成後會移除。
 
