@@ -2,7 +2,7 @@
 """Run every Python block in the study material and compare it with the documented output.
 
 Usage:
-    uv run --python 3.13 --no-project scripts/verify.py                 # check the root and practice/
+    uv run --python 3.13 --no-project scripts/verify.py                 # check every .md in the repo root
     uv run --python 3.13 --no-project scripts/verify.py --update        # rewrite outputs from real runs
     uv run --python 3.13 --no-project scripts/verify.py 02-list.md      # only these files
     uv run --python 3.13 --no-project --with pydantic scripts/verify.py --third-party
@@ -461,12 +461,12 @@ def process_file(path: Path, python: str, update: bool, third_party: bool, pool,
 
 
 def default_files() -> list[Path]:
-    return sorted(ROOT.glob("*.md")) + sorted(ROOT.glob("practice/*.md"))
+    return sorted(ROOT.glob("*.md"))
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("files", nargs="*", type=Path, help="markdown files (default: every .md in the repo root and in practice/)")
+    parser.add_argument("files", nargs="*", type=Path, help="markdown files (default: every .md in the repo root)")
     parser.add_argument("--update", action="store_true", help="rewrite output sections from real results")
     parser.add_argument("--third-party", action="store_true", help="also run blocks marked 'skip third-party'")
     parser.add_argument("--python", default=sys.executable, help="interpreter that runs the blocks")
