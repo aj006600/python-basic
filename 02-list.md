@@ -11,7 +11,6 @@ nums = [0, 1, 2, 3, 4, 5]
 print(nums[-1])
 print(nums[1:4])
 print(nums[:3], nums[-2:])
-print(nums[::2])
 print(nums[::-1])
 ```
 
@@ -20,7 +19,6 @@ print(nums[::-1])
 5
 [1, 2, 3]
 [0, 1, 2] [4, 5]
-[0, 2, 4]
 [5, 4, 3, 2, 1, 0]
 ```
 <!-- /output -->
@@ -73,7 +71,7 @@ print(b)
 |---|---|---|---|
 | `nums.remove(x)` | 值，只刪**第一個** | `None` | `ValueError` |
 | `nums.pop(i)` | 位置，不給 `i` 就是最後一個 | **被刪掉的元素** | `IndexError` |
-| `del nums[i]` | 位置或切片 | 沒有（`del` 不是函式） | `IndexError` |
+| `del nums[i]` | 位置或切片 | 沒有 | `IndexError` |
 
 ```python
 nums = [3, 1, 3, 2]
@@ -170,21 +168,3 @@ print([n if n > 0 else 0 for n in nums])
 [3, 0, 2]
 ```
 <!-- /output -->
-
-## 2.7 解包
-
-等號左邊放多個名字，右邊就會**按位置**拆開貼過去，名字和元素的個數對不上就報 `ValueError`。最常考的是交換：
-
-```python
-a, b = 1, 2
-a, b = b, a
-print(a, b)
-```
-
-<!-- output -->
-```text
-2 1
-```
-<!-- /output -->
-
-能交換，是因為右邊先算好 `(b, a)`，再拆開貼給左邊。
