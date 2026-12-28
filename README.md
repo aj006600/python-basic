@@ -16,6 +16,7 @@
 | 8 | [迭代](08-iteration.md) |
 | 9 | [物件導向](09-oop.md) |
 | 10 | [GIL、並行與 asyncio](10-concurrency.md) |
+| 11 | [AI 應用常用的 Python](11-python-for-ai.md) |
 
 舊版的完整內容在 [legacy/](legacy/README.md)，新版完成後會移除。
 
