@@ -38,6 +38,12 @@ of strings is reported. Memory addresses (0x...) are ignored when comparing. In 
 temporary folder is removed (frames show "main.py") and library frames show <stdlib>/... or
 <site-packages>/... instead of this machine's install paths.
 
+Chapter layout (files named NN-*.md):
+    # 第 N 章 標題                 N is the file's number
+    > 一句話重點                    the first thing after the title
+    ## N.M 標題                    M counts from 1; no other headings
+No emoji icons anywhere in a chapter (plain ✓ and ✗ are fine), and README.md links every chapter.
+
 Links in every file: a link to another file must point to a file that exists, and a #anchor
 must match a heading there (GitHub's anchor rules).
 """
@@ -74,6 +80,11 @@ OUTPUT_BEGIN = "<!-- output -->"
 OUTPUT_END = "<!-- /output -->"
 
 LINK = re.compile(r"\]\(([^)\s]+)\)")
+CHAPTER_FILE = re.compile(r"^(\d{2})-[\w-]+\.md$")
+TITLE = re.compile(r"^# 第 (\d+) 章 \S")
+SECTION = re.compile(r"^## (\d+)\.(\d+) \S")
+# Emoji icons such as ✅ ❌ ⚠️ 🟨; the plain marks ✓ (U+2713) and ✗ (U+2717) are allowed.
+EMOJI = re.compile("[\u2600-\u26ff\u2705\u270a-\u270b\u2728\u274c\u274e\u2753-\u2757\u2795-\u2797\u2b50\u2b55\U0001f000-\U0001faff]")
 
 
 @dataclass
@@ -273,6 +284,41 @@ def fence_mask(lines: list[str]) -> list[bool]:
     return mask
 
 
+# --------------------------------------------------------------------------- layout
+
+
+def check_layout(lines: list[str], rel: str, chapter: int, failures: list[str]) -> None:
+    """Chapter files: title, one-liner, then ## N.M sections numbered from 1, and no emoji icons."""
+    fence = fence_mask(lines)
+    if not lines or not (m := TITLE.match(lines[0])) or int(m.group(1)) != chapter:
+        failures.append(f"{rel}:1: first line should be '# 第 {chapter} 章 標題'")
+    first = next((i for i in range(1, len(lines)) if lines[i].strip()), None)
+    if first is None or not lines[first].startswith("> "):
+        failures.append(f"{rel}:{(first or 0) + 1}: the title should be followed by a '> 一句話重點' line")
+    expected = 1
+    for i, line in enumerate(lines):
+        if EMOJI.search(line):
+            failures.append(f"{rel}:{i + 1}: emoji icon (use plain ✓ or ✗): {line.strip()}")
+        if i == 0 or fence[i] or not HEADING.match(line):
+            continue
+        m = SECTION.match(line)
+        if not m:
+            failures.append(f"{rel}:{i + 1}: only '## {chapter}.M 標題' headings are allowed: {line}")
+        elif (int(m.group(1)), int(m.group(2))) != (chapter, expected):
+            failures.append(f"{rel}:{i + 1}: section should be numbered {chapter}.{expected}: {line}")
+            expected = int(m.group(2)) + 1
+        else:
+            expected += 1
+
+
+def check_readme(lines: list[str], rel: str, failures: list[str]) -> None:
+    """README.md must link every chapter file."""
+    linked = {target.partition("#")[0] for line in lines for target in LINK.findall(line)}
+    for path in sorted(ROOT.glob("*.md")):
+        if CHAPTER_FILE.match(path.name) and path.name not in linked:
+            failures.append(f"{rel}: README does not link {path.name}")
+
+
 # --------------------------------------------------------------------------- links
 
 
@@ -342,6 +388,10 @@ def process_file(path: Path, python: str, update: bool, third_party: bool, pool,
     rel = os.path.relpath(path, ROOT)
     lines = path.read_text(encoding="utf-8").splitlines()
     failures: list[str] = []
+    if m := CHAPTER_FILE.match(path.name):
+        check_layout(lines, rel, int(m.group(1)), failures)
+    elif path.name == "README.md" and path.parent == ROOT:
+        check_readme(lines, rel, failures)
     check_links(path, lines, rel, failures, ANCHORS)
     events = parse(lines, rel, failures)
 
