@@ -1340,11 +1340,418 @@ AttributeError: type object 'Dog' has no attribute 'name'
 
 類別變數寫在 class 底下，所有實例共用一份；實例變數在 dunder init 裡用 self 設定，每個物件各一份。讀屬性時先找實例，找不到才找類別。所以 list 這種可變的東西放在類別變數會被所有物件共用，應該放進 dunder init。
 
+- 追問：classmethod 和 staticmethod 差在哪？→ 差在第一個參數。一般方法收 `self`（這個物件）；classmethod 收 `cls`（這個類別），拿得到類別變數，常用來寫 `from_dict` 這種另一種建立物件的方式；staticmethod 什麼都不收，只是放在 class 裡的普通函式。
+
 </details>
 
 ---
 
-## 7.10 GIL 與 threading / multiprocessing / asyncio【常考】
+## 7.10 繼承與 `super()`【常考】
+
+<details>
+<summary>觀念說明</summary>
+
+`class Dog(Animal)`：`Dog` 繼承 `Animal`，自動擁有 `Animal` 的屬性和方法，不用重寫。
+
+**找方法的順序**：和 7.9 查屬性一樣，先找物件自己，再找它的類別，再一層一層往父類別找（`p` → `Puppy` → `Dog` → `Animal` → `object`），找到就停。
+
+**覆寫**：子類別定義同名方法，就會蓋掉父類別的。`__init__` 也一樣：子類別寫了自己的 `__init__`，父類別的 `__init__` 就**不會自動執行**，父類別在裡面設定的屬性也就不存在（題 21）。
+
+**`super()`**：在子類別裡呼叫父類別的版本。最常見的寫法是子類別 `__init__` 第一行先 `super().__init__(...)`，把父類別的初始化做完，再設定自己的屬性。
+
+`isinstance(x, A)` 會把子類別也算進去，`type(x) == A` 只認剛好那一個類別（題 22）。判斷型別一般用 `isinstance`。
+
+</details>
+
+**題 21**（Debug）子類別的 `__init__`
+
+<!-- verify: error AttributeError -->
+
+```python
+class Animal:
+    def __init__(self, name):
+        self.name = name
+
+    def intro(self):
+        return f"I am {self.name}"
+
+class Dog(Animal):
+    def __init__(self, name, breed):
+        self.breed = breed
+
+d = Dog("Lucky", "shiba")
+print(d.intro())
+```
+
+<!-- output -->
+```text
+Traceback (most recent call last):
+  File "main.py", line 13, in <module>
+    print(d.intro())
+          ~~~~~~~^^
+  File "main.py", line 6, in intro
+    return f"I am {self.name}"
+                   ^^^^^^^^^
+AttributeError: 'Dog' object has no attribute 'name'
+```
+<!-- /output -->
+
+<details>
+<summary>答案</summary>
+
+1. **什麼錯**：`AttributeError`，`Dog` 的物件沒有 `name` 屬性。
+2. **哪一行**：第 6 行，`intro` 裡讀 `self.name`。但這行沒寫錯，問題在物件建立的時候（[6.2](06-errors-and-debugging.md#62-報錯的那一行不一定是寫錯的那一行必考)）。
+3. **真正原因**：`Dog` 寫了自己的 `__init__`，蓋掉了 `Animal` 的，`self.name = name` 從來沒有執行。
+4. **怎麼改**：在 `Dog.__init__` 第一行呼叫 `super().__init__(name)`：
+
+```python
+class Animal:
+    def __init__(self, name):
+        self.name = name
+
+    def intro(self):
+        return f"I am {self.name}"
+
+class Dog(Animal):
+    def __init__(self, name, breed):
+        super().__init__(name)
+        self.breed = breed
+
+d = Dog("Lucky", "shiba")
+print(d.intro())
+```
+
+<!-- output -->
+```text
+I am Lucky
+```
+<!-- /output -->
+
+</details>
+
+**題 22**（猜輸出）`super()` 與 `isinstance`
+
+```python
+class Animal:
+    def __init__(self, name):
+        print("Animal init")
+        self.name = name
+
+class Dog(Animal):
+    def __init__(self, name):
+        print("Dog init start")
+        super().__init__(name)
+        print("Dog init end")
+
+class Puppy(Dog):
+    pass
+
+p = Puppy("Lucky")
+print(p.name)
+print(isinstance(p, Animal), type(p) == Dog)
+```
+
+<details>
+<summary>答案</summary>
+
+<!-- output -->
+```text
+Dog init start
+Animal init
+Dog init end
+Lucky
+True False
+```
+<!-- /output -->
+
+`Puppy` 沒有自己的 `__init__`，往上找到 `Dog` 的。`super().__init__(name)` 跳去執行 `Animal` 的 `__init__`，做完再回到 `Dog` 印出 `Dog init end`。`p` 是 `Puppy`，`Puppy` 的祖先有 `Animal`，所以 `isinstance` 是 `True`；`type(p)` 是 `Puppy`，不等於 `Dog`。
+
+</details>
+
+**口答**：繼承是什麼？`super()` 用在哪裡？
+
+<details>
+<summary>20 秒口答與追問</summary>
+
+繼承讓子類別直接擁有父類別的屬性和方法，找方法時從物件的類別開始往父類別找。子類別定義同名方法就會覆寫父類別的，想用回父類別的版本就呼叫 super。最常見的是子類別自己寫了 dunder init，父類別的就不會執行，所以要先呼叫 super 的 dunder init，不然父類別設定的屬性會不存在。
+
+- 追問：什麼時候該用繼承？→ 子類別真的「是一種」父類別時才用，例如 Dog 是一種 Animal。只是想重用某些功能，通常改用組合：把另一個物件當成屬性放進來（例如 `self.client = HttpClient()`），之後要換掉也容易。
+
+</details>
+
+---
+
+## 7.11 多態：覆寫與鴨子型別【常考】
+
+<details>
+<summary>觀念說明</summary>
+
+多態：**同一個呼叫，在不同物件上做不同的事**。呼叫的人不用管物件是哪一種，直接呼叫就好。Python 有兩種做法：
+
+1. **覆寫**（7.10）：子類別各自覆寫同名方法。容易猜錯的是：父類別的方法裡寫 `self.speak()`，找 `speak` 時是從**物件的類別**開始找，不是從寫這行的父類別開始，所以跑的是子類別的版本（題 23）。
+2. **鴨子型別**：「走起來像鴨子、叫起來像鴨子，就當牠是鴨子」。Python 不檢查物件是什麼型別、繼承誰，**執行到那一行時**才看它有沒有這個方法，沒有就報 `AttributeError`（題 24）。`for` 迴圈就是例子：不管是 list、字串還是檔案，只要能迭代就能走（7.3）。
+
+</details>
+
+**題 23**（猜輸出）父類別的方法裡呼叫 `self.speak()`
+
+```python
+class Animal:
+    def speak(self):
+        return "..."
+
+    def intro(self):
+        return "I say " + self.speak()
+
+class Dog(Animal):
+    def speak(self):
+        return "woof"
+
+class Cat(Animal):
+    pass
+
+for a in [Animal(), Dog(), Cat()]:
+    print(a.intro())
+```
+
+<details>
+<summary>答案</summary>
+
+<!-- output -->
+```text
+I say ...
+I say woof
+I say ...
+```
+<!-- /output -->
+
+`intro` 只寫在 `Animal` 裡，但 `self` 是哪個物件，就從那個物件的類別開始找 `speak`：`Dog` 有自己的 `speak`，所以印出 `woof`；`Cat` 沒有，往上找到 `Animal` 的。
+
+</details>
+
+**題 24**（A 和 B 哪個會報錯）沒有共同的父類別
+
+A
+
+```python
+class Duck:
+    def speak(self):
+        return "quack"
+
+class Robot:
+    def speak(self):
+        return "beep"
+
+def talk(x):
+    return x.speak()
+
+print(talk(Duck()), talk(Robot()))
+```
+
+B
+
+<!-- verify: error AttributeError -->
+
+```python
+class Duck:
+    def speak(self):
+        return "quack"
+
+class Robot:
+    def say(self):
+        return "beep"
+
+def talk(x):
+    return x.speak()
+
+print(talk(Duck()), talk(Robot()))
+```
+
+<details>
+<summary>答案</summary>
+
+**B 報錯，`AttributeError`**：`talk` 只要求傳進來的物件有 `speak` 方法。A 的 `Duck` 和 `Robot` 沒有繼承同一個父類別，但都有 `speak`，就能用；B 的 `Robot` 只有 `say`，執行到 `x.speak()` 才報錯。
+
+A 的輸出：
+
+<!-- output -->
+```text
+quack beep
+```
+<!-- /output -->
+
+B 的輸出：
+
+<!-- output -->
+```text
+Traceback (most recent call last):
+  File "main.py", line 12, in <module>
+    print(talk(Duck()), talk(Robot()))
+                        ~~~~^^^^^^^^^
+  File "main.py", line 10, in talk
+    return x.speak()
+           ^^^^^^^
+AttributeError: 'Robot' object has no attribute 'speak'
+```
+<!-- /output -->
+
+</details>
+
+**口答**：什麼是多態？Python 怎麼做？
+
+<details>
+<summary>20 秒口答與追問</summary>
+
+多態是同一個呼叫，在不同物件上做不同的事，呼叫的人不用管物件是哪一種。Python 有兩種做法：一是子類別覆寫父類別的方法；二是鴨子型別，不看型別也不看繼承誰，只要有這個方法就能用。像 for 迴圈不管是 list、字串還是檔案，只要能迭代就能走。
+
+- 追問：想強制子類別一定要實作某個方法？→ 父類別繼承 `abc` 模組的 `ABC`，方法加上 `@abstractmethod`。子類別沒實作，**建立物件時**就報 `TypeError`，不用等到呼叫才出錯。這就是物件導向說的「抽象」。
+- 追問：Python 有多載（overloading）嗎？→ 沒有。同名函式後定義的會直接蓋掉前面的；要接受不同的參數，用預設參數或 `*args`。
+
+</details>
+
+---
+
+## 7.12 封裝：`_x`、`__x` 與 `@property`【常考】
+
+<details>
+<summary>觀念說明</summary>
+
+封裝：把資料和操作它的方法包在一起，外面透過方法使用，不直接改內部的資料。Python **沒有真正的 private**，靠命名慣例：
+
+| 寫法 | 意思 | 從外面拿得到嗎 |
+|---|---|---|
+| `self.x` | 公開 | ✅ |
+| `self._x` | 慣例：內部用，請別人不要直接碰 | ✅，只是約定 |
+| `self.__x` | 名稱被改寫成 `_類別名__x`，避免和子類別的同名屬性互相蓋掉 | 用 `obj.__x` 拿不到（題 25），用改過的名字拿得到 |
+
+```python
+class Account:
+    def __init__(self):
+        self.__balance = 100
+
+a = Account()
+print(a.__dict__)
+print(a._Account__balance)
+```
+
+<!-- output -->
+```text
+{'_Account__balance': 100}
+100
+```
+<!-- /output -->
+
+**`@property`**：讓方法用起來像屬性。讀 `obj.area` 不用加括號，其實每次都在呼叫方法、重新計算（題 26）。只寫 `@property` 是唯讀的；要能賦值，再寫一個 `@area.setter` 方法，賦值時會呼叫它，可以在裡面檢查值合不合法。好處是一開始用普通屬性就好，之後需要檢查時再改成 property，呼叫端的程式不用改。
+
+</details>
+
+**題 25**（A 和 B 哪個會報錯）`_x` vs `__x`
+
+A
+
+```python
+class Account:
+    def __init__(self):
+        self._balance = 100
+
+a = Account()
+print(a._balance)
+```
+
+B
+
+<!-- verify: error AttributeError -->
+
+```python
+class Account:
+    def __init__(self):
+        self.__balance = 100
+
+a = Account()
+print(a.__balance)
+```
+
+<details>
+<summary>答案</summary>
+
+**B 報錯，`AttributeError`**：`self.__balance` 在 class 裡會被改名成 `_Account__balance`，物件上根本沒有叫 `__balance` 的屬性。A 的單底線只是慣例，Python 不會擋。
+
+A 的輸出：
+
+<!-- output -->
+```text
+100
+```
+<!-- /output -->
+
+B 的輸出：
+
+<!-- output -->
+```text
+Traceback (most recent call last):
+  File "main.py", line 6, in <module>
+    print(a.__balance)
+          ^^^^^^^^^^^
+AttributeError: 'Account' object has no attribute '__balance'
+```
+<!-- /output -->
+
+</details>
+
+**題 26**（猜輸出）`@property` 沒寫 setter
+
+<!-- verify: error AttributeError -->
+
+```python
+class Rect:
+    def __init__(self, w, h):
+        self.w = w
+        self.h = h
+
+    @property
+    def area(self):
+        return self.w * self.h
+
+r = Rect(2, 3)
+print(r.area)
+r.w = 10
+print(r.area)
+r.area = 100
+```
+
+<details>
+<summary>答案</summary>
+
+<!-- output -->
+```text
+6
+30
+Traceback (most recent call last):
+  File "main.py", line 14, in <module>
+    r.area = 100
+    ^^^^^^
+AttributeError: property 'area' of 'Rect' object has no setter
+```
+<!-- /output -->
+
+`r.area` 每次讀都會呼叫一次方法，所以 `w` 改成 10 之後重新算出 30。`area` 只有 `@property`、沒有 setter，是唯讀的，賦值就報 `AttributeError`。
+
+</details>
+
+**口答**：Python 有 private 嗎？怎麼做封裝？
+
+<details>
+<summary>20 秒口答與追問</summary>
+
+Python 沒有真正的 private。單底線開頭是慣例，代表內部用、請別人不要直接碰；雙底線開頭會被改名成底線加類別名稱，用原本的名字拿不到，但改過的名字還是拿得到，主要用來避免和子類別撞名。要控制屬性怎麼讀寫，就用 property，賦值時在 setter 裡檢查。
+
+- 追問：為什麼不做真正的 private？→ Python 的設計哲學是「大家都是成年人」：用命名告訴你這是內部的，但不強制擋住，除錯或寫測試時還是拿得到。
+
+</details>
+
+---
+
+## 7.13 GIL 與 threading / multiprocessing / asyncio【常考】
 
 <details>
 <summary>觀念說明</summary>
@@ -1426,12 +1833,12 @@ GIL 是 CPython 的全域鎖，同時只有一個 thread 能執行 bytecode。�
 
 ---
 
-## 7.11 型別提示（type hints）【常考】
+## 7.14 型別提示（type hints）【常考】
 
 <details>
 <summary>觀念說明</summary>
 
-白話：型別提示是**寫給人和工具看的註解**，Python 執行時**完全不檢查**：標了 `int` 卻傳字串，照樣執行（題 21）。型別提示只是存在 `__annotations__` 裡的資料，要靠工具去讀：
+白話：型別提示是**寫給人和工具看的註解**，Python 執行時**完全不檢查**：標了 `int` 卻傳字串，照樣執行（題 27）。型別提示只是存在 `__annotations__` 裡的資料，要靠工具去讀：
 
 | 誰會用到型別提示 | 做什麼 |
 |---|---|
@@ -1450,7 +1857,7 @@ GIL 是 CPython 的全域鎖，同時只有一個 thread 能執行 bytecode。�
 
 </details>
 
-**題 21**（猜輸出）型別提示不會被檢查
+**題 27**（猜輸出）型別提示不會被檢查
 
 ```python
 def double(n: int) -> int:
@@ -1493,7 +1900,7 @@ abab
 
 ---
 
-## 7.12 虛擬環境【常考】
+## 7.15 虛擬環境【常考】
 
 <details>
 <summary>觀念說明</summary>

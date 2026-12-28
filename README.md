@@ -54,7 +54,7 @@ uv run --python 3.13 --no-project python     # 開一個 3.13 的互動模式（
 | 4 | [型別與運算](04-types-and-operators.md) | 【必考】 | `/` 回傳 float、`//` 往負無窮取整；float 不能用 `==` 比；`and` / `or` 回傳運算元本身 | ⬜ |
 | 5 | [流程控制與函式](05-control-flow-and-functions.md) | 【必考】 | `range` 含頭不含尾；沒有 `return` 回傳 `None`；預設參數只建立一次；函式裡賦值就是區域變數 | ⬜ |
 | 6 | [讀錯誤訊息與 Debug](06-errors-and-debugging.md) | 【必考】 | traceback 由下往上讀：最後一行是什麼錯、最後一個 `File` 是哪一行；報錯的那一行不一定是寫錯的那一行，要往回追值從哪裡來 | ⬜ |
-| 7 | [觀念口答題](07-concepts.md) | 【常考】 | 照「定義 → 差在哪 → 例子」回答；generator 只能走一次、可變的類別屬性被所有實例共用、I/O-bound 用 asyncio、CPU-bound 用 multiprocessing | ⬜ |
+| 7 | [觀念口答題](07-concepts.md) | 【常考】 | 照「定義 → 差在哪 → 例子」回答；generator 只能走一次、可變的類別屬性被所有實例共用、子類別寫了 `__init__` 要呼叫 `super().__init__()`、I/O-bound 用 asyncio、CPU-bound 用 multiprocessing | ⬜ |
 | 8 | [AI 應用工程師會被延伸問的 Python](08-python-for-ai-engineers.md) | 【加分】 | 模型輸出是不可信的字串：先清理再解析、用 Pydantic 驗證；API 呼叫用 async 並行，只對暫時性錯誤重試 | ⬜ |
 
 | 其他檔案 | 內容 |
