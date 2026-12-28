@@ -26,7 +26,27 @@ print(list(range(5, 0)))
 
 ## 5.2 `break` / `continue`
 
-`break` 跳出整個迴圈，`continue` 跳過這一圈剩下的部分。兩個都**只影響最內層的迴圈**：
+`break` 跳出整個迴圈；`continue` 跳過這一圈剩下的部分，直接進下一圈：
+
+```python
+for n in range(6):
+    if n == 4:
+        break
+    if n % 2 == 0:
+        continue
+    print(n)
+```
+
+<!-- output -->
+```text
+1
+3
+```
+<!-- /output -->
+
+`n` 是偶數時 `continue`，不印；走到 4 時 `break`，後面的 5 就不跑了。
+
+兩個都**只影響最內層的迴圈**：
 
 ```python
 for i in range(2):
