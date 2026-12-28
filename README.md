@@ -9,6 +9,7 @@
 | 1 | [變數與物件](01-variables-and-objects.md) |
 | 2 | [list](02-list.md) |
 | 3 | [dict、tuple、set](03-dict-tuple-set.md) |
+| 4 | [運算](04-operators.md) |
 
 舊版的完整內容在 [legacy/](legacy/README.md)，新版完成後會移除。
 
