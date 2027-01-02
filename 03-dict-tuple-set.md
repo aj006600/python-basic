@@ -2,7 +2,7 @@
 
 > dict 用 key 找值，set 只管「在不在裡面」，tuple 是不可變的 list。三者共用一條規則：dict 的 key 和 set 的元素都必須是**不可變**的，所以 tuple 可以，list 不行。
 
-## 3.1 dict 取值：`d[k]` vs `d.get(k)`
+## 3.1 dict 取值：`d[k]` vs `d.get(k)` ★
 
 `d[k]` 找不到 key 會報 `KeyError`；`d.get(k)` 找不到回傳 `None`，或第二個參數給的預設值。`in` 查的是 **key**，不是 value：
 
@@ -46,7 +46,7 @@ goal
 
 換成 list 當 key，`{[0, 0]: "start"}` 會報 `TypeError: unhashable type: 'list'`。set 的元素也是同一套規則。
 
-## 3.3 遍歷 dict 時不能增刪 key
+## 3.3 遍歷 dict 時不能增刪 key ★
 
 邊遍歷邊刪 key 會直接報錯（改 value 沒關係）：
 
@@ -113,7 +113,7 @@ print(a, b)
 ```
 <!-- /output -->
 
-## 3.5 set
+## 3.5 set ★
 
 set **自動去重、沒有順序**，不能用索引取值。最常用來做兩件事：去重，和快速查「在不在裡面」：
 

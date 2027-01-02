@@ -2,7 +2,7 @@
 
 > GIL 讓同一時間只有一個 thread 在跑 Python 程式碼。要「等」的工作（呼叫 API、讀檔）用 `asyncio`，要「算」的工作用 `multiprocessing`。
 
-## 10.1 GIL 與三種並行方式
+## 10.1 GIL 與三種並行方式 ★
 
 **GIL**（Global Interpreter Lock）：同一個 process 裡，同一時間只有一個 thread 在執行 Python 程式碼。
 
@@ -15,7 +15,7 @@
 
 `asyncio` 只用一個 thread，在 `await` 的地方切換工作；`threading` 開多個 thread，由作業系統切換。要同時等很多個請求，`asyncio` 比較省資源。AI 應用呼叫 LLM API 就是典型的 I/O-bound，最常用 `asyncio`。
 
-## 10.2 `async` / `await` 與 `asyncio.gather`
+## 10.2 `async` / `await` 與 `asyncio.gather` ★
 
 `async def` 定義的函式叫 coroutine，呼叫它不會馬上執行，要 `await` 它，或用 `asyncio.run()` 啟動。`await` 在等待的時候會讓出控制權，讓其他工作先跑。`asyncio.gather` 讓多個 coroutine 同時跑，等全部完成：
 

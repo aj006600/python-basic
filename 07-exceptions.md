@@ -2,7 +2,7 @@
 
 > 讀錯誤先看最後一行（什麼錯）和最後一個 `File`（哪一行）；`try` 只接預期會發生的例外；`finally` 和 `with` 保證一定會清理。
 
-## 7.1 讀 traceback
+## 7.1 讀 traceback ★
 
 traceback 由下往上讀：**最後一行**是錯誤類型和訊息，**最後一個 `File`** 是出錯的那一行。但出錯的那一行不一定是寫錯的那一行，要往回追那個值是從哪裡來的：
 
@@ -42,7 +42,7 @@ ZeroDivisionError: division by zero
 | `AttributeError` | 物件沒有這個屬性或方法，例如 `None.append` |
 | `NameError` | 名字沒定義，常是拼錯或忘了 import |
 
-## 7.2 `try` / `except` / `else` / `finally`
+## 7.2 `try` / `except` / `else` / `finally` ★
 
 `try` 裡出錯就跳到對應的 `except`；沒出錯就執行 `else`；`finally` **一定會執行**，就算前面已經 `return`：
 
@@ -92,7 +92,7 @@ print(get_price({"price": "100"}))
 
 原本只想處理「沒有 `price`」，但 `"100"` 是字串，乘法其實報了 `TypeError`，也被吞掉變成 0。改成 `except KeyError:`，型別錯誤就會照樣報出來。要接多種，寫 `except (KeyError, ValueError):`。
 
-## 7.3 `raise`
+## 7.3 `raise` ★
 
 用 `raise` 自己丟出例外，呼叫的人用 `except ... as e` 接住，`e` 就是那個例外，印出來是錯誤訊息：
 
@@ -114,7 +114,7 @@ error: insufficient balance
 ```
 <!-- /output -->
 
-## 7.4 `with`
+## 7.4 `with` ★
 
 `finally` 最常用來釋放資源，例如關檔案、關連線。更常見的寫法是 `with`：區塊結束時自動清理，**就算中間出錯也會**，等於幫你寫好 `try` / `finally`：
 

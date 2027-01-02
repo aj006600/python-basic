@@ -2,7 +2,7 @@
 
 > iterator 會記住走到哪，**只能走一次**；generator 用 `yield` 一次產生一個值，要用的時候才算，所以省記憶體。
 
-## 8.1 iterable 與 iterator
+## 8.1 iterable 與 iterator ★
 
 - **iterable**：能用 `for` 走的東西，例如 list、str、dict、檔案。
 - **iterator**：會記住走到哪裡的東西，用 `next()` 一次拿一個，**走完就空了**。

@@ -2,7 +2,7 @@
 
 > Python 的 `for` 是直接拿出每個元素，不是數索引。`range` 含頭不含尾；要索引用 `enumerate`、要兩個一起走用 `zip`；`break` / `continue` 只管最內層的迴圈。
 
-## 5.1 `range` 的邊界
+## 5.1 `range` 的邊界 ★
 
 `range(start, stop, step)` 和切片一樣**含頭不含尾**；倒著數要給負的 `step`，而且一樣不含 `stop`：
 
@@ -65,7 +65,7 @@ for i in range(2):
 
 `break` 只跳出 `j` 的迴圈，外層的 `i` 照樣跑下一圈。
 
-## 5.3 `enumerate` / `zip`
+## 5.3 `enumerate` / `zip` ★
 
 要索引就用 `enumerate`，不用寫 `range(len(nums))`；兩個 list 要一起走就用 `zip`。**`zip` 以最短的為準**，多出來的直接丟掉，不會報錯：
 

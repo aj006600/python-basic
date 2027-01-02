@@ -83,8 +83,8 @@ LINK = re.compile(r"\]\(([^)\s]+)\)")
 CHAPTER_FILE = re.compile(r"^(\d{2})-[\w-]+\.md$")
 TITLE = re.compile(r"^# 第 (\d+) 章 \S")
 SECTION = re.compile(r"^## (\d+)\.(\d+) \S")
-# Emoji icons such as ✅ ❌ ⚠️ 🟨; the plain marks ✓ (U+2713) and ✗ (U+2717) are allowed.
-EMOJI = re.compile("[\u2600-\u26ff\u2705\u270a-\u270b\u2728\u274c\u274e\u2753-\u2757\u2795-\u2797\u2b50\u2b55\U0001f000-\U0001faff]")
+# Emoji icons such as ✅ ❌ ⚠️ 🟨; the plain marks ✓ (U+2713), ✗ (U+2717) and ★ (U+2605) are allowed.
+EMOJI = re.compile("[\u2600-\u2604\u2606-\u26ff\u2705\u270a-\u270b\u2728\u274c\u274e\u2753-\u2757\u2795-\u2797\u2b50\u2b55\U0001f000-\U0001faff]")
 
 
 @dataclass
